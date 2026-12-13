@@ -14,7 +14,7 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (p.action === "pull") {
-      if (TOKEN && p.token !== TOKEN) return json({ ok: false, error: "invalid token" });
+      if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
       ensureHeader(sh);
@@ -29,12 +29,12 @@ function doGet(e) {
 function doPost(e) {
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    if (TOKEN && body.token !== TOKEN) return json({ ok: false, error: "invalid token" });
+    if (TOKEN && String(body.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     ensureHeader(sh);
     if (body.action === "ping") {
-      return json({ ok: true, sheet: ss.getName(), tab: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1) });
+      return json({ ok: true, v: 2, sheet: ss.getName(), tab: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length });
     }
     if (body.action === "upsert") { upsert(sh, body.record); return json({ ok: true, rows: 1 }); }
     if (body.action === "bulk") {
