@@ -255,6 +255,24 @@ tbody tr:last-child td{border-bottom:0}
 .chip-date button{border:0;background:transparent;color:inherit;cursor:pointer;font-weight:900;line-height:1;padding:0 0 0 2px}
 .date-add{display:flex;gap:7px;margin-top:7px}
 .date-add input{flex:1}
+/* Collapsible 2nd Call / Closing Date boxes */
+.call-box{grid-column:1/-1;border:1px solid var(--border2);border-radius:13px;background:var(--inp);overflow:hidden;transition:.18s}
+.call-box.open{border-color:rgba(13,148,136,.55);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+.call-head{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;padding:11px 13px;font-size:.86rem;font-weight:700;color:var(--ink);text-align:start}
+.call-head:hover{background:rgba(255,255,255,.32)}
+[data-theme="dark"] .call-head:hover{background:rgba(255,255,255,.05)}
+.call-head .cb-lbl{font-size:.82rem;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.call-head .cb-col{flex:0 0 auto;font-size:.62rem;font-weight:700;color:var(--muted);border:1px solid var(--border2);border-radius:99px;padding:1px 7px;font-family:'Outfit',ui-monospace,monospace;direction:ltr;white-space:nowrap}
+.call-head .cb-val{margin-inline-start:auto;flex:0 0 auto;font-family:'Outfit',ui-monospace,monospace;font-size:.78rem;font-weight:700;color:var(--ink);white-space:nowrap}
+.call-head .cb-val.cb-empty{color:var(--muted);font-weight:600}
+.call-head .cb-arrow{flex:0 0 auto;color:var(--muted);transition:.2s;font-size:.7rem}
+@media(max-width:560px){.call-head .cb-col{display:none}}
+.call-box.open .cb-arrow{transform:rotate(180deg)}
+.call-panel{padding:12px 13px 13px;border-top:1px dashed var(--border2);animation:fade .18s ease}
+.call-panel .field:last-of-type{margin-bottom:8px}
+.call-panel textarea.input{min-height:64px}
+input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.8}
+input[type="date"]::-webkit-calendar-picker-indicator:hover{opacity:1}
 .dupe-warn{grid-column:1/-1;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:#92400e;padding:9px 12px;border-radius:11px;font-size:.78rem;font-weight:600}
 [data-theme="dark"] .dupe-warn{color:#fcd34d}
 
@@ -455,7 +473,7 @@ const DICT = {
     'login.title':'نظام شكاوى العملاء','login.sub':'سجّل الدخول للمتابعة إلى CRM Hammer','login.user':'اسم المستخدم','login.pass':'كلمة المرور','login.demo':'الدخول الافتراضي: admin / admin123 — غيّره من الإعدادات فوراً.','login.welcome':'مرحباً بعودتك',
     'dash.title':'لوحة التحكم','dash.total':'إجمالي الشكاوى','dash.open':'شكاوى مفتوحة','dash.pending':'قيد الانتظار','dash.pending48':'انتظار +48 ساعة','dash.escalated':'تم تصعيدها','dash.closed':'مغلقة','dash.today':'أُضيفت اليوم','dash.imported':'مستوردة','dash.byStatus':'حسب الحالة','dash.byBranch':'أعلى الفروع','dash.byIssue':'أكثر المشكلات','dash.trend':'آخر 6 أشهر','dash.recent':'أحدث الشكاوى','dash.empty':'لا توجد بيانات بعد — أضف أول شكوى أو استورد ملف Excel.',
     'comp.title':'الشكاوى','comp.sub':'ابحث، صفِّ، وتابع كل الشكاوى','comp.search':'ابحث بالاسم أو الرقم أو التكت أو الكود…','comp.status':'الحالة','comp.branch':'الفرع','comp.destination':'جهة الشكوى','comp.issueCode':'كود المشكلة','comp.handledBy':'المسؤول','comp.from':'من تاريخ','comp.to':'إلى تاريخ','comp.all':'الكل','comp.count':'{n} شكوى','comp.page':'صفحة {p} من {t}','comp.noResults':'لا توجد نتائج مطابقة للفلاتر الحالية','comp.ticket':'التكت','comp.customer':'العميل','comp.contact':'الموبايل','comp.issue':'المشكلة','comp.date':'التاريخ','comp.actions':'إجراءات','comp.sortNew':'الأحدث','comp.sortOld':'الأقدم','comp.sortName':'الاسم','comp.clearFilters':'مسح الفلاتر','comp.showing':'عرض {a}–{b} من {n}',
-    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.startCall':'تاريخ أول اتصال','form.secondCall':'اتصالات المتابعة','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
+    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'اتصالات المتابعة','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
     'status.Pending':'قيد الانتظار','status.Pending 48H':'انتظار +48س','status.Escalated':'مُصعّدة','status.Closed':'مغلقة',
     'trash.title':'المحذوفات','trash.sub':'الشكاوى المحذوفة يمكن استرجاعها','trash.empty':'سلة المحذوفات فارغة','trash.deletedAt':'تاريخ الحذف','trash.deletedBy':'حذفها','trash.purgeWarn':'سيتم حذف الشكوى نهائياً ولا يمكن استرجاعها. متأكد؟','trash.restored':'تم استرجاع الشكوى','trash.purged':'تم الحذف نهائياً',
     'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس التكت)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…',
@@ -472,7 +490,7 @@ const DICT = {
     'login.title':'Customer Complaints','login.sub':'Sign in to continue to CRM Hammer','login.user':'Username','login.pass':'Password','login.demo':'Default login: admin / admin123 — change it from Settings immediately.','login.welcome':'Welcome back',
     'dash.title':'Dashboard','dash.total':'Total complaints','dash.open':'Open','dash.pending':'Pending','dash.pending48':'Pending +48h','dash.escalated':'Escalated','dash.closed':'Closed','dash.today':'Added today','dash.imported':'Imported','dash.byStatus':'By status','dash.byBranch':'Top branches','dash.byIssue':'Top issue codes','dash.trend':'Last 6 months','dash.recent':'Latest complaints','dash.empty':'No data yet — add your first complaint or import an Excel file.',
     'comp.title':'Complaints','comp.sub':'Search, filter and follow up every complaint','comp.search':'Search name, phone, ticket, code…','comp.status':'Status','comp.branch':'Branch','comp.destination':'Destination','comp.issueCode':'Issue code','comp.handledBy':'Handled by','comp.from':'From','comp.to':'To','comp.all':'All','comp.count':'{n} complaints','comp.page':'Page {p} of {t}','comp.noResults':'No results match the current filters','comp.ticket':'Ticket','comp.customer':'Customer','comp.contact':'Phone','comp.issue':'Issue','comp.date':'Date','comp.actions':'Actions','comp.sortNew':'Newest','comp.sortOld':'Oldest','comp.sortName':'Name','comp.clearFilters':'Clear filters','comp.showing':'Showing {a}–{b} of {n}',
-    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.startCall':'Start call','form.secondCall':'Follow-up calls','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.dup':'{n} previous complaint(s) use the same phone number.','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
+    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Follow-up calls','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.dup':'{n} previous complaint(s) use the same phone number.','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
     'status.Pending':'Pending','status.Pending 48H':'Pending 48H','status.Escalated':'Escalated','status.Closed':'Closed',
     'trash.title':'Trash','trash.sub':'Deleted complaints can be restored','trash.empty':'Trash is empty','trash.deletedAt':'Deleted at','trash.deletedBy':'Deleted by','trash.purgeWarn':'This will permanently delete the complaint. Continue?','trash.restored':'Complaint restored','trash.purged':'Deleted permanently',
     'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same ticket)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…',
@@ -1360,6 +1378,127 @@ function chipsField(name, label) {
   '</div>';
 }
 
+/* Collapsible "2nd Call" / "Closing Date" box: a note + a date, saved to
+   Final Conclusion and to the matching sheet column. */
+function callBox(key) {
+  const label = key === 'secondCall' ? t('form.secondCall') : t('form.closingDate');
+  const col = key === 'secondCall' ? '2nd Call' : 'Closing Date';
+  return '<div class="call-box" id="box-' + key + '">' +
+    '<input type="hidden" id="ff-' + key + '">' +
+    '<button type="button" class="call-head" onclick="toggleCallBox(\'' + key + '\')" title="' + esc(t('form.callOpenHint')) + '">' +
+      '<span class="cb-arrow">▾</span>' +
+      '<span class="cb-lbl">' + esc(label) + '</span>' +
+      '<span class="cb-col">' + col + '</span>' +
+      '<span class="cb-val cb-empty" id="val-' + key + '">' + esc(t('common.none')) + '</span>' +
+    '</button>' +
+    '<div class="call-panel hidden" id="panel-' + key + '">' +
+      '<div class="field"><label for="call-date-' + key + '">' + t('form.callDate') + '</label>' +
+        '<input class="input" type="date" id="call-date-' + key + '"></div>' +
+      '<div class="field"><label for="call-note-' + key + '">' + t('form.callNote') + '</label>' +
+        '<textarea class="input" id="call-note-' + key + '" placeholder="' + esc(t('form.callNotePh')) + '"></textarea></div>' +
+      '<div class="small muted" style="margin-bottom:8px">' + t('form.callHint') + '</div>' +
+      '<div class="row" style="justify-content:flex-end">' +
+        '<button type="button" class="btn primary sm" onclick="addCallEntry(\'' + key + '\')">' + ico('plus') + t('form.callAdd') + '</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function toggleCallBox(key) {
+  const panel = document.getElementById('panel-' + key);
+  if (!panel) return;
+  const willOpen = panel.classList.contains('hidden');
+  ['secondCall', 'closingDate'].forEach((k) => {
+    const p = document.getElementById('panel-' + k);
+    const b = document.getElementById('box-' + k);
+    if (p) p.classList.add('hidden');
+    if (b) b.classList.remove('open');
+  });
+  if (!willOpen) return;
+  panel.classList.remove('hidden');
+  const box = document.getElementById('box-' + key);
+  if (box) box.classList.add('open');
+  const d = document.getElementById('call-date-' + key);
+  if (d && !d.value) d.value = todayISO();
+  setTimeout(() => {
+    const n = document.getElementById('call-note-' + key);
+    if (n) n.focus();
+  }, 60);
+}
+
+function renderCallBox(key) {
+  const valEl = document.getElementById('val-' + key);
+  const hidden = document.getElementById('ff-' + key);
+  if (!valEl) return;
+  const list = String((hidden && hidden.value) || '').split(',').map((s) => normDateVal(s.trim())).filter(Boolean);
+  if (!list.length) {
+    valEl.textContent = t('common.none');
+    valEl.className = 'cb-val cb-empty';
+    return;
+  }
+  valEl.className = 'cb-val';
+  valEl.textContent = list[list.length - 1] + (list.length > 1 ? ' +' + (list.length - 1) : '');
+}
+
+function addCallEntry(key, silent) {
+  const dateEl = document.getElementById('call-date-' + key);
+  const noteEl = document.getElementById('call-note-' + key);
+  const hidden = document.getElementById('ff-' + key);
+  const fc = document.getElementById('ff-finalConclusion');
+  if (!hidden) return;
+  const date = normDateVal((dateEl && dateEl.value) || todayISO());
+  const note = String((noteEl && noteEl.value) || '').trim();
+  if (!note && !(dateEl && dateEl.value)) return toast(t('form.callNeedInput'), 'err');
+  if (!date) return toast(t('form.callNeedInput'), 'err');
+
+  // 1) date -> 2nd Call (list) or Closing Date (single value)
+  if (key === 'secondCall') {
+    const list = String(hidden.value || '').split(',').map((s) => normDateVal(s.trim())).filter(Boolean);
+    if (list.indexOf(date) < 0) list.push(date);
+    list.sort();
+    formDates.secondCall = list;
+    hidden.value = list.join(', ');
+  } else {
+    hidden.value = date;
+  }
+
+  // 2) note -> Final Conclusion (append, keep previous text)
+  if (fc) {
+    const label = key === 'secondCall' ? t('form.secondCall') : t('form.closingDate');
+    const line = '[' + label + ' · ' + date + ']' + (note ? ' ' + note : '');
+    const prev = String(fc.value || '').replace(/\s+$/, '');
+    fc.value = prev ? prev + '\n' + line : line;
+    fc.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  if (noteEl) noteEl.value = '';
+  if (dateEl) dateEl.value = todayISO();
+  renderCallBox(key);
+  const panel = document.getElementById('panel-' + key);
+  const box = document.getElementById('box-' + key);
+  if (panel) panel.classList.add('hidden');
+  if (box) box.classList.remove('open');
+  if (!silent) {
+    toast(t('form.callSaved', { k: key === 'secondCall' ? t('form.secondCall') : t('form.closingDate') }), 'ok');
+  }
+}
+
+/* If the user types a note and hits Save without pressing "تسجيل", keep it. */
+function flushOpenCallBoxes() {
+  ['secondCall', 'closingDate'].forEach((k) => {
+    const panel = document.getElementById('panel-' + k);
+    const noteEl = document.getElementById('call-note-' + k);
+    if (panel && noteEl && !panel.classList.contains('hidden') && String(noteEl.value || '').trim()) {
+      addCallEntry(k, true);
+    }
+  });
+}
+
+function openPicker(el) {
+  if (!el || el.disabled) return;
+  try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) {}
+}
+
 function openIssueForm(id) {
   if (id && !can('edit')) return toast(t('common.noPerm'), 'warn');
   if (!id && !can('create')) return toast(t('common.noPerm'), 'warn');
@@ -1398,9 +1537,9 @@ function openIssueForm(id) {
       '<div class="group-title">' + t('form.sFollow') + '</div>' +
       '<div class="field"><label>' + t('form.exception') + '</label><label class="check"><input type="checkbox" id="ff-exception" onchange="toggleException(this.checked)">' + t('form.exception') + '</label></div>' +
       fldInput('exceptionEnd', t('form.exceptionEnd'), 'date', {}) +
-      chipsField('secondCall', t('form.secondCall')) +
+      callBox('secondCall') +
+      callBox('closingDate') +
       chipsField('followUp', t('form.followUp')) +
-      fldInput('closingDate', t('form.closingDate'), 'date', {}) +
       fldInput('amountRefund', t('form.amountRefund'), 'text', { placeholder: '0' }) +
       fldInput('refundReason', t('form.refundReason'), 'text', { list: 'refunds' }) +
       '<div class="field full"><label for="ff-note">' + t('form.note') + '</label><textarea class="input" id="ff-note" style="min-height:60px"></textarea></div>' +
@@ -1423,7 +1562,8 @@ function openIssueForm(id) {
     else el.value = formIssue[f] == null ? '' : formIssue[f];
     if (f === 'ticket' && !formIssue.ticket) el.value = nextTicket();
   });
-  renderChips('secondCall'); renderChips('followUp');
+  renderChips('followUp');
+  renderCallBox('secondCall'); renderCallBox('closingDate');
   toggleException(!!formIssue.exception);
   if (formIssue.contactNumber) checkDupes(formIssue.contactNumber);
   const first = $('#ff-customerName'); if (first) first.focus();
@@ -1464,6 +1604,7 @@ function checkDupes(v) {
 
 async function saveForm() {
   const g = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  flushOpenCallBoxes();
   const name = g('ff-customerName');
   const phone = g('ff-contactNumber');
   if (!name || !phone) return toast(t('form.required'), 'err');
@@ -1478,8 +1619,8 @@ async function saveForm() {
   ['startCall','closingDate','branch','destination','mobileType','soldBy','customerName','contactNumber','description','finalConclusion','status','handledBy','issueCode','exceptionEnd','amountRefund','refundReason','note']
     .forEach((f) => { issue[f] = g('ff-' + f); });
   issue.exception = !!($('#ff-exception') && $('#ff-exception').checked);
-  issue.secondCall = formDates.secondCall.join(', ');
-  issue.followUp = formDates.followUp.join(', ');
+  issue.secondCall = g('ff-secondCall') || formDates.secondCall.join(', ');
+  issue.followUp = g('ff-followUp') || formDates.followUp.join(', ');
   if (isNew) {
     issue.seq = maxSeq() + 1;
     issue.createdAt = nowISO();
@@ -2571,14 +2712,19 @@ function wireEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
-    if (e.key === '/' && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) {
+    if (e.key === 'Escape') closeModal();    if (e.key === '/' && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) {
       const s = $('#fSearch');
       if (s && state.view === 'complaints') { e.preventDefault(); s.focus(); }
     }
     if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) {
       if (can('create')) { e.preventDefault(); openIssueForm(); }
     }
+  });
+
+  /* Any date input opens the calendar on the first click (no need to hit the tiny icon). */
+  document.addEventListener('click', (e) => {
+    const el = e.target;
+    if (el && el.tagName === 'INPUT' && (el.type === 'date' || el.type === 'month')) openPicker(el);
   });
 
   window.addEventListener('online', updateSyncPill);
@@ -2600,6 +2746,10 @@ window.saveForm = saveForm;
 window.addDate = addDate;
 window.removeDate = removeDate;
 window.checkDupes = checkDupes;
+window.toggleCallBox = toggleCallBox;
+window.addCallEntry = addCallEntry;
+window.renderCallBox = renderCallBox;
+window.openPicker = openPicker;
 window.toggleException = toggleException;
 window.onSearch = onSearch;
 window.setFilter = setFilter;
