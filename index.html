@@ -273,8 +273,24 @@ tbody tr:last-child td{border-bottom:0}
 .call-panel textarea.input{min-height:64px}
 input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.8}
 input[type="date"]::-webkit-calendar-picker-indicator:hover{opacity:1}
-.dupe-warn{grid-column:1/-1;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:#92400e;padding:9px 12px;border-radius:11px;font-size:.78rem;font-weight:600}
+.dupe-warn{grid-column:1/-1;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px 12px;font-size:.78rem}
+.dupe-warn .dupe-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;color:#92400e;margin-bottom:8px}
+.dupe-warn .dupe-hint{font-weight:600;font-size:.71rem;color:#a16207;opacity:.9}
+.dupe-list{display:flex;flex-direction:column;gap:6px}
+.dupe-row{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:rgba(255,255,255,.6);border:1px solid rgba(245,158,11,.35);border-radius:9px;padding:7px 9px;font:inherit;font-size:.76rem;color:var(--ink);cursor:pointer;transition:.15s}
+.dupe-row:hover{background:#fff;border-color:#f59e0b;box-shadow:0 2px 10px rgba(245,158,11,.18)}
+.dupe-row:focus-visible{outline:2px solid #f59e0b;outline-offset:1px}
+.dupe-ticket{font-family:'Outfit',ui-monospace,monospace;font-weight:800;color:#92400e;white-space:nowrap}
+.dupe-date{font-family:'Outfit',ui-monospace,monospace;font-weight:600;color:#a16207;white-space:nowrap;font-size:.73rem}
+.dupe-issue{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dupe-issue .dupe-sub{color:#a16207;font-weight:500}
+.dupe-go{flex:0 0 auto;font-weight:900;color:#b45309;font-size:.85rem}
 [data-theme="dark"] .dupe-warn{color:#fcd34d}
+[data-theme="dark"] .dupe-warn .dupe-title{color:#fcd34d}
+[data-theme="dark"] .dupe-warn .dupe-hint,[data-theme="dark"] .dupe-date,[data-theme="dark"] .dupe-issue .dupe-sub{color:#fbbf24}
+[data-theme="dark"] .dupe-row{background:rgba(255,255,255,.06);color:#fde68a}
+[data-theme="dark"] .dupe-row:hover{background:rgba(255,255,255,.1);border-color:#f59e0b}
+[data-theme="dark"] .dupe-ticket,[data-theme="dark"] .dupe-go{color:#fbbf24}
 
 /* ============ Detail ============ */
 .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
@@ -473,7 +489,7 @@ const DICT = {
     'login.title':'نظام شكاوى العملاء','login.sub':'سجّل الدخول للمتابعة إلى CRM Hammer','login.user':'اسم المستخدم','login.pass':'كلمة المرور','login.demo':'الدخول الافتراضي: admin / admin123 — غيّره من الإعدادات فوراً.','login.welcome':'مرحباً بعودتك',
     'dash.title':'لوحة التحكم','dash.total':'إجمالي الشكاوى','dash.open':'شكاوى مفتوحة','dash.pending':'قيد الانتظار','dash.pending48':'انتظار +48 ساعة','dash.escalated':'تم تصعيدها','dash.closed':'مغلقة','dash.today':'أُضيفت اليوم','dash.imported':'مستوردة','dash.byStatus':'حسب الحالة','dash.byBranch':'أعلى الفروع','dash.byIssue':'أكثر المشكلات','dash.trend':'آخر 6 أشهر','dash.recent':'أحدث الشكاوى','dash.empty':'لا توجد بيانات بعد — أضف أول شكوى أو استورد ملف Excel.',
     'comp.title':'الشكاوى','comp.sub':'ابحث، صفِّ، وتابع كل الشكاوى','comp.search':'ابحث بالاسم أو الرقم أو التكت أو الكود…','comp.status':'الحالة','comp.branch':'الفرع','comp.destination':'جهة الشكوى','comp.issueCode':'كود المشكلة','comp.handledBy':'المسؤول','comp.from':'من تاريخ','comp.to':'إلى تاريخ','comp.all':'الكل','comp.count':'{n} شكوى','comp.page':'صفحة {p} من {t}','comp.noResults':'لا توجد نتائج مطابقة للفلاتر الحالية','comp.ticket':'التكت','comp.customer':'العميل','comp.contact':'الموبايل','comp.issue':'المشكلة','comp.date':'التاريخ','comp.actions':'إجراءات','comp.sortNew':'الأحدث','comp.sortOld':'الأقدم','comp.sortName':'الاسم','comp.clearFilters':'مسح الفلاتر','comp.showing':'عرض {a}–{b} من {n}',
-    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
+    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.dupHint':'اضغط على أي شكوى لفتحها وتعديلها','form.dupOpen':'فتح الشكوى للتعديل','form.dupLeave':'سيتم فتح الشكوى السابقة وقفل النموذج الحالي. متابعة؟','form.dupIssueNone':'بدون كود','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
     'status.Pending':'قيد الانتظار','status.Pending 48H':'انتظار +48س','status.Escalated':'مُصعّدة','status.Closed':'مغلقة',
     'trash.title':'المحذوفات','trash.sub':'الشكاوى المحذوفة يمكن استرجاعها','trash.empty':'سلة المحذوفات فارغة','trash.deletedAt':'تاريخ الحذف','trash.deletedBy':'حذفها','trash.purgeWarn':'سيتم حذف الشكوى نهائياً ولا يمكن استرجاعها. متأكد؟','trash.restored':'تم استرجاع الشكوى','trash.purged':'تم الحذف نهائياً',
     'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس التكت)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…',
@@ -490,7 +506,7 @@ const DICT = {
     'login.title':'Customer Complaints','login.sub':'Sign in to continue to CRM Hammer','login.user':'Username','login.pass':'Password','login.demo':'Default login: admin / admin123 — change it from Settings immediately.','login.welcome':'Welcome back',
     'dash.title':'Dashboard','dash.total':'Total complaints','dash.open':'Open','dash.pending':'Pending','dash.pending48':'Pending +48h','dash.escalated':'Escalated','dash.closed':'Closed','dash.today':'Added today','dash.imported':'Imported','dash.byStatus':'By status','dash.byBranch':'Top branches','dash.byIssue':'Top issue codes','dash.trend':'Last 6 months','dash.recent':'Latest complaints','dash.empty':'No data yet — add your first complaint or import an Excel file.',
     'comp.title':'Complaints','comp.sub':'Search, filter and follow up every complaint','comp.search':'Search name, phone, ticket, code…','comp.status':'Status','comp.branch':'Branch','comp.destination':'Destination','comp.issueCode':'Issue code','comp.handledBy':'Handled by','comp.from':'From','comp.to':'To','comp.all':'All','comp.count':'{n} complaints','comp.page':'Page {p} of {t}','comp.noResults':'No results match the current filters','comp.ticket':'Ticket','comp.customer':'Customer','comp.contact':'Phone','comp.issue':'Issue','comp.date':'Date','comp.actions':'Actions','comp.sortNew':'Newest','comp.sortOld':'Oldest','comp.sortName':'Name','comp.clearFilters':'Clear filters','comp.showing':'Showing {a}–{b} of {n}',
-    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.dup':'{n} previous complaint(s) use the same phone number.','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
+    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.dup':'{n} previous complaint(s) use the same phone number.','form.dupHint':'Click any complaint to open and edit it','form.dupOpen':'Open complaint for editing','form.dupLeave':'This opens the previous complaint and closes the current form. Continue?','form.dupIssueNone':'No code','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
     'status.Pending':'Pending','status.Pending 48H':'Pending 48H','status.Escalated':'Escalated','status.Closed':'Closed',
     'trash.title':'Trash','trash.sub':'Deleted complaints can be restored','trash.empty':'Trash is empty','trash.deletedAt':'Deleted at','trash.deletedBy':'Deleted by','trash.purgeWarn':'This will permanently delete the complaint. Continue?','trash.restored':'Complaint restored','trash.purged':'Deleted permanently',
     'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same ticket)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…',
@@ -1606,10 +1622,39 @@ function checkDupes(v) {
   const box = document.getElementById('dupeWarn');
   if (!box) return;
   const phone = normPhone(v);
-  if (phone.length < 7) { box.classList.add('hidden'); return; }
-  const n = state.issues.filter((i) => !i.deleted && normPhone(i.contactNumber) === phone && (!formIssue || i.id !== formIssue.id)).length;
-  if (n > 0) { box.textContent = t('form.dup', { n }); box.classList.remove('hidden'); }
-  else box.classList.add('hidden');
+  if (phone.length < 7) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const list = state.issues
+    .filter((i) => !i.deleted && normPhone(i.contactNumber) === phone && (!formIssue || i.id !== formIssue.id))
+    .sort((a, b) => String(b.createdAt || b.startCall || '').localeCompare(String(a.createdAt || a.startCall || '')));
+  if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const shown = list.slice(0, 5);
+  box.innerHTML =
+    '<div class="dupe-title">' + esc(t('form.dup', { n: list.length })) +
+      '<span class="dupe-hint">' + esc(t('form.dupHint')) + '</span></div>' +
+    '<div class="dupe-list">' + shown.map((i) => {
+      const code = esc(i.issueCode || t('form.dupIssueNone'));
+      const desc = i.description ? ' <span class="dupe-sub">— ' + esc(String(i.description).replace(/\s+/g, ' ').slice(0, 80)) + '</span>' : '';
+      return '<button type="button" class="dupe-row" onclick="openDupIssue(\'' + esc(i.id) + '\')" title="' + esc(t('form.dupOpen')) + '">' +
+        '<span class="dupe-ticket">#' + esc(i.ticket) + '</span>' +
+        '<span class="dupe-date">' + esc(fmtDate(i.startCall || i.createdAt)) + '</span>' +
+        statusPill(i.status) +
+        '<span class="dupe-issue">' + code + desc + '</span>' +
+        '<span class="dupe-go">✎</span>' +
+      '</button>';
+    }).join('') + '</div>' +
+    (list.length > shown.length ? '<div class="dupe-hint" style="margin-top:6px">+' + (list.length - shown.length) + '</div>' : '');
+  box.classList.remove('hidden');
+}
+
+/* Clicking a duplicate warning opens that complaint for editing. */
+function openDupIssue(id) {
+  const target = state.issues.find((x) => x.id === id && !x.deleted);
+  if (!target) return;
+  const draft = ['ff-customerName', 'ff-description', 'ff-note']
+    .map((k) => document.getElementById(k))
+    .some((el) => el && String(el.value || '').trim());
+  if (draft && !confirm(t('form.dupLeave'))) return;
+  openIssueForm(id);
 }
 
 async function saveForm() {
@@ -2756,6 +2801,7 @@ window.saveForm = saveForm;
 window.addDate = addDate;
 window.removeDate = removeDate;
 window.checkDupes = checkDupes;
+window.openDupIssue = openDupIssue;
 window.toggleCallBox = toggleCallBox;
 window.addCallEntry = addCallEntry;
 window.renderCallBox = renderCallBox;
