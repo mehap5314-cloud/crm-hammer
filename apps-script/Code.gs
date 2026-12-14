@@ -34,13 +34,13 @@ function doPost(e) {
     var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     ensureHeader(sh);
     if (body.action === "ping") {
-      return json({ ok: true, v: 2, sheet: ss.getName(), tab: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length });
+      return json({ ok: true, v: 3, sheet: ss.getName(), tab: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300 });
     }
-    if (body.action === "upsert") { upsert(sh, body.record); return json({ ok: true, rows: 1 }); }
+    if (body.action === "upsert") { upsertMany(sh, [body.record]); return json({ ok: true, rows: 1 }); }
     if (body.action === "bulk") {
       var recs = body.records || [];
-      for (var i = 0; i < recs.length; i++) upsert(sh, recs[i]);
-      return json({ ok: true, rows: recs.length });
+      var n = upsertMany(sh, recs);
+      return json({ ok: true, rows: n });
     }
     return json({ ok: false, error: "unknown action" });
   } catch (err) {
@@ -89,28 +89,63 @@ function ensureHeader(sh) {
   }
 }
 
-function upsert(sh, rec) {
-  if (!rec) return;
+function upsert(sh, rec) { upsertMany(sh, [rec]); }
+
+/* One read of the ID/Ticket columns, then a single append write for all new
+   rows (plus grouped writes for existing rows). Keeps 300-record bulk imports
+   well under the Apps Script execution limit. */
+function upsertMany(sh, recs) {
+  if (!recs || !recs.length) return 0;
   var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  var last = sh.getLastRow();
   var keyCol = head.indexOf("CRM ID") + 1;
   var ticketCol = head.indexOf("Ticket") + 1;
-  var row = 0;
-  var last = sh.getLastRow();
+  var idMap = {}, tkMap = {};
   if (last > 1) {
-    if (keyCol > 0 && rec["CRM ID"]) {
+    if (keyCol > 0) {
       var ids = sh.getRange(2, keyCol, last - 1, 1).getValues();
-      for (var i = 0; i < ids.length; i++) { if (String(ids[i][0]) === String(rec["CRM ID"])) { row = i + 2; break; } }
+      for (var i = 0; i < ids.length; i++) {
+        var k = String(ids[i][0] || "").trim();
+        if (k && !idMap[k]) idMap[k] = i + 2;
+      }
     }
-    if (!row && ticketCol > 0 && rec["Ticket"]) {
+    if (ticketCol > 0) {
       var tks = sh.getRange(2, ticketCol, last - 1, 1).getValues();
-      for (var j = 0; j < tks.length; j++) { if (String(tks[j][0]) === String(rec["Ticket"])) { row = j + 2; break; } }
+      for (var j = 0; j < tks.length; j++) {
+        var t = String(tks[j][0] || "").trim();
+        if (t && !tkMap[t]) tkMap[t] = j + 2;
+      }
     }
   }
-  if (!row) row = Math.max(2, last + 1);
-  var line = [];
-  for (var c = 0; c < head.length; c++) {
-    var h = String(head[c] || "");
-    line.push(rec[h] == null ? "" : rec[h]);
+  var appends = [], updates = [];
+  for (var r = 0; r < recs.length; r++) {
+    var rec = recs[r];
+    if (!rec) continue;
+    var id = String(rec["CRM ID"] || "").trim();
+    var tk = String(rec["Ticket"] || "").trim();
+    var row = (id && idMap[id]) || (tk && tkMap[tk]) || 0;
+    var line = [];
+    for (var c = 0; c < head.length; c++) {
+      var h = String(head[c] || "");
+      line.push(rec[h] == null ? "" : rec[h]);
+    }
+    if (row) {
+      updates.push({ row: row, line: line });
+    } else {
+      appends.push(line);
+      var newRow = last + appends.length;
+      if (id) idMap[id] = newRow;
+      if (tk) tkMap[tk] = newRow;
+    }
   }
-  sh.getRange(row, 1, 1, line.length).setValues([line]);
+  if (appends.length) sh.getRange(last + 1, 1, appends.length, head.length).setValues(appends);
+  updates.sort(function (a, b) { return a.row - b.row; });
+  var u = 0;
+  while (u < updates.length) {
+    var start = updates[u].row, lines = [updates[u].line], n = u + 1;
+    while (n < updates.length && updates[n].row === updates[n - 1].row + 1) { lines.push(updates[n].line); n++; }
+    sh.getRange(start, 1, lines.length, head.length).setValues(lines);
+    u = n;
+  }
+  return appends.length + updates.length;
 }
