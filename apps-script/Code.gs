@@ -8,17 +8,18 @@
  */
 var TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_TOKEN';
 var SHEET_NAME = 'CRM-Live';
+var ARCHIVE_SHEET_NAME = 'CRM-Archive';
 var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
 
 function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
+    if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
     if (p.action === "pull") {
-      if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
       var ss = SpreadsheetApp.getActiveSpreadsheet();
-      var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-      ensureHeader(sh);
-      return json({ ok: true, records: readAll(sh) });
+      var t = targetSheet(ss, p);
+      ensureHeader(t.sh);
+      return json({ ok: true, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive });
     }
     return json({ ok: true, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
@@ -31,21 +32,36 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (TOKEN && String(body.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    var t = targetSheet(ss, body);
+    var sh = t.sh;
     ensureHeader(sh);
     if (body.action === "ping") {
-      return json({ ok: true, v: 3, sheet: ss.getName(), tab: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300 });
+      var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);
+      return json({
+        ok: true, v: 4, sheet: ss.getName(), tab: sh.getName(),
+        archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
+        archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
+        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300
+      });
     }
-    if (body.action === "upsert") { upsertMany(sh, [body.record]); return json({ ok: true, rows: 1 }); }
+    if (body.action === "upsert") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }
     if (body.action === "bulk") {
       var recs = body.records || [];
-      var n = upsertMany(sh, recs);
-      return json({ ok: true, rows: n });
+      var n = upsertMany(sh, recs, !t.archive);
+      return json({ ok: true, rows: n, tab: sh.getName() });
     }
     return json({ ok: false, error: "unknown action" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
+}
+
+/* Pick CRM-Live or the separate CRM-Archive tab. Old deployments (v3) did not
+   understand `sheet`, which is why the app always preflights the archive. */
+function targetSheet(ss, body) {
+  var archive = String((body && body.sheet) || "").toLowerCase() === "archive";
+  var name = archive ? ARCHIVE_SHEET_NAME : SHEET_NAME;
+  return { sh: ss.getSheetByName(name) || ss.insertSheet(name), archive: archive };
 }
 
 function json(o) {
@@ -89,13 +105,15 @@ function ensureHeader(sh) {
   }
 }
 
-function upsert(sh, rec) { upsertMany(sh, [rec]); }
+function upsert(sh, rec) { upsertMany(sh, [rec], true); }
 
 /* One read of the ID/Ticket columns, then a single append write for all new
    rows (plus grouped writes for existing rows). Keeps 300-record bulk imports
-   well under the Apps Script execution limit. */
-function upsertMany(sh, recs) {
+   well under the Apps Script execution limit. Archive rows match by CRM ID
+   only: old sheets reuse ticket numbers. */
+function upsertMany(sh, recs, matchTicket) {
   if (!recs || !recs.length) return 0;
+  if (matchTicket == null) matchTicket = true;
   var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   var last = sh.getLastRow();
   var keyCol = head.indexOf("CRM ID") + 1;
@@ -109,7 +127,7 @@ function upsertMany(sh, recs) {
         if (k && !idMap[k]) idMap[k] = i + 2;
       }
     }
-    if (ticketCol > 0) {
+    if (matchTicket && ticketCol > 0) {
       var tks = sh.getRange(2, ticketCol, last - 1, 1).getValues();
       for (var j = 0; j < tks.length; j++) {
         var t = String(tks[j][0] || "").trim();
@@ -123,7 +141,7 @@ function upsertMany(sh, recs) {
     if (!rec) continue;
     var id = String(rec["CRM ID"] || "").trim();
     var tk = String(rec["Ticket"] || "").trim();
-    var row = (id && idMap[id]) || (tk && tkMap[tk]) || 0;
+    var row = (id && idMap[id]) || (matchTicket && tk && tkMap[tk]) || 0;
     var line = [];
     for (var c = 0; c < head.length; c++) {
       var h = String(head[c] || "");
@@ -135,7 +153,7 @@ function upsertMany(sh, recs) {
       appends.push(line);
       var newRow = last + appends.length;
       if (id) idMap[id] = newRow;
-      if (tk) tkMap[tk] = newRow;
+      if (matchTicket && tk) tkMap[tk] = newRow;
     }
   }
   if (appends.length) sh.getRange(last + 1, 1, appends.length, head.length).setValues(appends);
