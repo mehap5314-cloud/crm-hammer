@@ -474,7 +474,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -522,6 +522,7 @@ const DICT = {
     'import.dup_full':'النتيجة النهائية + الوصف + كود المشكلة + نوع الموبايل + رقم الموبايل','import.target':'الاستيراد إلى','import.targetLive':'الشكاوى الحالية (CRM-Live)','import.targetArchive':'الأرشيف (2021–2025)','import.targetLiveHint':'الشكاوى الجديدة بتتضاف للشكاوى الحالية.','import.targetArchiveHint':'الشكاوى القديمة بتتحفظ في تاب CRM-Archive منفصل وبحث سريع.','import.doneArchive':'تمت أرشفة {n} شكوى',
     'archive.title':'أرشيف الشكاوى','archive.sub':'شكاوى 2021–2025 محفوظة في تاب CRM-Archive — ابحث فيها من غير ما تبطّئ الشكاوى الحالية.','archive.loading':'جارٍ تحميل الأرشيف…','archive.count':'{n} شكوى في الأرشيف','archive.shown':'{n} نتيجة','archive.pending':'{n} بانتظار الرفع','archive.search':'ابحث بالاسم أو الموبايل أو التكت أو الوصف…','archive.allYears':'كل السنوات','archive.empty':'لا توجد شكاوى مطابقة في الأرشيف','archive.importBtn':'استيراد شكاوى قديمة','archive.hint':'الأرشيف للبحث والعرض. لو محتاج تصحّح شكوى، استورد الملف مرة أخرى — الصفوف المكررة بتتخطى بنفس مفتاح الأرشفة.','archive.syncBtn':'رفع الأرشيف للشيت','archive.pullBtn':'سحب الأرشيف من الشيت','archive.syncing':'جارٍ رفع {a} من {n}…','archive.synced':'تم رفع {n} شكوى إلى تاب CRM-Archive','archive.syncStart':'جارٍ رفع {n} شكوى أرشيف للشيت في الخلفية…','archive.pulled':'تم سحب الأرشيف: {a} جديدة · {u} محدّثة','archive.detailTitle':'شكوى مؤرشفة','archive.readOnly':'أرشيف — للعرض فقط','archive.importHint':'تم اختيار الأرشيف — ارفع ملف 2021–2025. التكرار بيتكشف بالمفتاح الخماسي.',
     'settings.needArchiveScript':'تاب الأرشيف (CRM-Archive) محتاج نسخة أحدث من Apps Script (v4). الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← New version.',
+    'db.wait':'جارٍ تجهيز قاعدة البيانات — لو التطبيق مفتوح في نافذة تانية اقفلها عشان يكمل.','db.blockedTitle':'التطبيق مفتوح في نافذة تانية','db.blockedBody':'فيه نسخة قديمة من التطبيق لسه مفتوحة (نافذة أو تطبيق مثبّت)، وبتخلي تحديث قاعدة البيانات يستنى. اقفل كل نوافذ التطبيق التانية وبعدين اضغط تحديث — بياناتك محفوظة زي ما هي.','db.reload':'تحديث الصفحة','db.newer':'التطبيق اتحدّث في نافذة تانية — حدّث الصفحة عشان تكمّل على نفس البيانات.',
     'common.yes':'نعم','common.no':'لا','common.none':'—','common.all':'الكل','common.today':'اليوم','common.saved':'تم الحفظ','common.error':'حدث خطأ','common.loading':'جارٍ التحميل…','common.of':'من','common.confirmDelete':'سيتم نقل الشكوى إلى المحذوفات. متابعة؟','common.deleted':'تم النقل إلى المحذوفات','common.offline':'غير متصل','common.online':'متزامن','common.unsynced':'{n} بانتظار المزامنة','common.synced':'الشيت متزامن','common.noSheet':'الشيت غير مفعّل','common.invalidLogin':'اسم المستخدم أو كلمة المرور غير صحيحة','common.noPerm':'ليس لديك صلاحية لهذا الإجراء','common.optional':'اختياري','common.required':'مطلوب','common.select':'اختر…','common.unknown':'غير معروف','common.backupDone':'تم تنزيل النسخة الاحتياطية','common.badFile':'ملف غير صالح','common.canceled':'تم الإلغاء','common.copy':'نسخ','common.details':'التفاصيل','common.history':'سجل التغييرات','common.noHistory':'لا يوجد سجل','common.user':'المستخدم','common.role':'الصلاحية','common.saveFailed':'تعذّر الحفظ — تحقق من مساحة المتصفح',
     'sync.on':'متزامن','sync.pending':'{n} بانتظار','sync.off':'غير مفعّل','sync.error':'خطأ في المزامنة','sync.offline':'بدون اتصال'
   },
@@ -543,6 +544,7 @@ const DICT = {
     'import.dup_full':'Final conclusion + description + issue code + mobile type + phone','import.target':'Import into','import.targetLive':'Current complaints (CRM-Live)','import.targetArchive':'Archive (2021–2025)','import.targetLiveHint':'New complaints are added to the current CRM.','import.targetArchiveHint':'Old complaints go to the separate CRM-Archive tab with fast search.','import.doneArchive':'Archived {n} complaints',
     'archive.title':'Complaints archive','archive.sub':'2021–2025 complaints kept in the CRM-Archive tab — search them without slowing the live CRM.','archive.loading':'Loading the archive…','archive.count':'{n} archived complaints','archive.shown':'{n} results','archive.pending':'{n} waiting to upload','archive.search':'Search name, phone, ticket or description…','archive.allYears':'All years','archive.empty':'No archived complaints match these filters','archive.importBtn':'Import old complaints','archive.hint':'The archive is searchable and read-only. To correct a complaint, re-import the file — duplicate rows are skipped with the same archive key.','archive.syncBtn':'Upload archive to sheet','archive.pullBtn':'Pull archive from sheet','archive.syncing':'Uploading {a} of {n}…','archive.synced':'Uploaded {n} complaints to the CRM-Archive tab','archive.syncStart':'Uploading {n} archived complaints in the background…','archive.pulled':'Archive pulled: {a} new · {u} updated','archive.detailTitle':'Archived complaint','archive.readOnly':'Archive — read only','archive.importHint':'Archive selected — upload the 2021–2025 file. Duplicates are detected with the five-field key.',
     'settings.needArchiveScript':'The archive tab (CRM-Archive) needs a newer Apps Script version (v4). Paste the new Code.gs, then Deploy > Manage deployments > New version.',
+    'db.wait':'Preparing the database — if the app is open in another window, close it so this can finish.','db.blockedTitle':'The app is open in another window','db.blockedBody':'An older copy of the app is still open (a tab or the installed app) and it is holding the database upgrade. Close the other app windows, then press Reload — your data is safe.','db.reload':'Reload','db.newer':'The app was updated in another window — reload this page to keep working on the same data.',
     'common.yes':'Yes','common.no':'No','common.none':'—','common.all':'All','common.today':'Today','common.saved':'Saved','common.error':'Something went wrong','common.loading':'Loading…','common.of':'of','common.confirmDelete':'The complaint will be moved to trash. Continue?','common.deleted':'Moved to trash','common.offline':'Offline','common.online':'Synced','common.unsynced':'{n} waiting to sync','common.synced':'Sheet in sync','common.noSheet':'Sheet not configured','common.invalidLogin':'Wrong username or password','common.noPerm':'You do not have permission for this action','common.optional':'optional','common.required':'required','common.select':'Select…','common.unknown':'Unknown','common.backupDone':'Backup downloaded','common.badFile':'Invalid file','common.canceled':'Cancelled','common.copy':'Copy','common.details':'Details','common.history':'History','common.noHistory':'No history','common.user':'User','common.role':'Role','common.saveFailed':'Could not save — check browser storage',
     'sync.on':'Synced','sync.pending':'{n} pending','sync.off':'Not configured','sync.error':'Sync error','sync.offline':'Offline'
   }
@@ -752,7 +754,33 @@ async function makeUser(username, name, password, role, active) {
 }
 
 /* ============================== Storage ================================= */
-let db = null;
+/* The database upgrade waits for older tabs to close. Explain that instead of
+   looking like the CRM is empty. */
+function showDbWait() {
+  if (document.getElementById('dbWaitEl')) return;
+  const w = document.createElement('div');
+  w.id = 'dbWaitEl';
+  w.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,12,18,.55);backdrop-filter:blur(6px)';
+  w.innerHTML = '<div class="card card-pad" style="max-width:460px;text-align:center">' +
+    '<div style="font-size:1.9rem">⏳</div>' +
+    '<p style="margin:8px 0 0;line-height:1.7">' + esc(t('db.wait')) + '</p></div>';
+  document.body.appendChild(w);
+}
+function showDbBlocked() {
+  const w = document.getElementById('dbWaitEl');
+  if (w && w.parentNode) w.parentNode.removeChild(w);
+  const box = document.createElement('div');
+  box.id = 'dbBlockedEl';
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg,#0f1218)';
+  box.innerHTML = '<div class="card card-pad" style="max-width:540px;text-align:center">' +
+    '<div style="font-size:2rem">🗄️</div>' +
+    '<h2 style="margin:10px 0">' + esc(t('db.blockedTitle')) + '</h2>' +
+    '<p class="muted" style="line-height:1.8;margin:0">' + esc(t('db.blockedBody')) + '</p>' +
+    '<button class="btn primary" style="margin-top:16px" onclick="location.reload()">' + esc(t('db.reload')) + '</button></div>';
+  document.body.appendChild(box);
+}
+
+let db = null, dbBlocked = false;
 function openDB() {
   return new Promise((resolve) => {
     if (!('indexedDB' in window)) return resolve(null);
@@ -778,9 +806,38 @@ function openDB() {
         a.createIndex('createdAt', 'createdAt');
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
+    let settled = false;
+    const clearWait = () => {
+      const w = document.getElementById('dbWaitEl');
+      if (w && w.parentNode) w.parentNode.removeChild(w);
+    };
+    req.onsuccess = () => {
+      if (settled) return;
+      settled = true;
+      clearWait();
+      const d = req.result;
+      // A newer version in another tab asks us to step aside so it can upgrade.
+      // Without this, every future DB upgrade would stay blocked forever.
+      d.onversionchange = () => {
+        try { d.close(); } catch (_) {}
+        if (db === d) db = null;
+        try { toast(t('db.newer'), 'warn'); } catch (_) {}
+      };
+      resolve(d);
+    };
+    req.onerror = () => { if (!settled) { settled = true; clearWait(); resolve(null); } };
+    req.onblocked = () => {
+      // Another tab still holds the previous version (for example an old PWA
+      // window). Give it a few seconds, then report it instead of quietly
+      // booting on empty localStorage and looking like the data disappeared.
+      showDbWait();
+      setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        dbBlocked = true;
+        resolve(null);
+      }, 8000);
+    };
   });
 }
 function tx(store, mode) {
@@ -3887,6 +3944,7 @@ async function boot() {  loadSettings();
   await ensureSeedUsers();
   db = await openDB();
   state.dbReady = !!db;
+  if (dbBlocked) { showDbBlocked(); return; }
 
   state.issues = await idbAll('issues');
   state.history = await idbAll('history');
