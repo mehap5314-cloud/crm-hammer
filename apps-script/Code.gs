@@ -9,7 +9,9 @@
 var TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_TOKEN';
 var SHEET_NAME = 'CRM-Live';
 var ARCHIVE_SHEET_NAME = 'CRM-Archive';
+var USERS_SHEET_NAME = 'CRM-Users';
 var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
+var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
 
 function doGet(e) {
   try {
@@ -32,23 +34,49 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (TOKEN && String(body.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var action = String(body.action || "");
+
+    /* Accounts live in their own CRM-Users tab so a phone or browser that
+       never created the account can still sign in. Only salted hashes are
+       stored — never the password itself. */
+    if (action === "users") {
+      var ush = usersSheet(ss);
+      ensureUserHeader(ush);
+      return json({ ok: true, v: 5, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+    }
+    if (action === "saveUsers") {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(25000);
+      try {
+        var wsh = usersSheet(ss);
+        ensureUserHeader(wsh);
+        var n = writeUsers(wsh, body.users || []);
+        return json({ ok: true, saved: n, tab: USERS_SHEET_NAME });
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     var t = targetSheet(ss, body);
     var sh = t.sh;
     ensureHeader(sh);
-    if (body.action === "ping") {
+    if (action === "ping") {
       var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);
+      var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
       return json({
-        ok: true, v: 4, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: 5, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
-        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300
+        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
+        usersTab: USERS_SHEET_NAME,
+        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0
       });
     }
-    if (body.action === "upsert") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }
-    if (body.action === "bulk") {
+    if (action === "upsert") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }
+    if (action === "bulk") {
       var recs = body.records || [];
-      var n = upsertMany(sh, recs, !t.archive);
-      return json({ ok: true, rows: n, tab: sh.getName() });
+      var nBulk = upsertMany(sh, recs, !t.archive);
+      return json({ ok: true, rows: nBulk, tab: sh.getName() });
     }
     return json({ ok: false, error: "unknown action" });
   } catch (err) {
@@ -166,4 +194,93 @@ function upsertMany(sh, recs, matchTicket) {
     u = n;
   }
   return appends.length + updates.length;
+}
+
+/* ---------------------------- Accounts tab ---------------------------- */
+function usersSheet(ss) {
+  return ss.getSheetByName(USERS_SHEET_NAME) || ss.insertSheet(USERS_SHEET_NAME);
+}
+
+function ensureUserHeader(sh) {
+  if (sh.getLastRow() === 0 || !String(sh.getRange(1, 1).getValue() || "").trim()) {
+    sh.getRange(1, 1, 1, USER_COLUMNS.length).setValues([USER_COLUMNS]);
+    sh.setFrozenRows(1);
+    return;
+  }
+  var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  for (var c = 0; c < USER_COLUMNS.length; c++) {
+    if (have.indexOf(USER_COLUMNS[c]) < 0) {
+      sh.getRange(1, sh.getLastColumn() + 1).setValue(USER_COLUMNS[c]);
+      have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    }
+  }
+}
+
+function userTimeCell(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
+  return String(v == null ? "" : v).trim();
+}
+
+function readUsers(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var idx = {};
+  for (var c = 0; c < head.length; c++) {
+    var h = String(head[c] || "").trim().toLowerCase();
+    if (h && idx[h] == null) idx[h] = c;
+  }
+  function col(name) { var i = idx[String(name).toLowerCase()]; return i == null ? -1 : i; }
+  var cols = { id: col("User ID"), user: col("Username"), name: col("Name"), role: col("Role"), active: col("Active"), salt: col("Salt"), hash: col("Hash"), login: col("Last Login"), created: col("Created At"), updated: col("Updated At") };
+  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var row = vals[i];
+    var get = function (k) { var j = cols[k]; return j < 0 ? "" : row[j]; };
+    var id = String(get("id") || "").trim();
+    var username = String(get("user") || "").trim();
+    var salt = String(get("salt") || "").trim();
+    var hash = String(get("hash") || "").trim();
+    if (!id || !username || !salt || !hash) continue;
+    var av = String(get("active") == null ? "" : get("active")).trim().toLowerCase();
+    var active = !(av === "0" || av === "false" || av === "no" || av === "inactive");
+    var role = String(get("role") || "agent").trim().toLowerCase();
+    if (role !== "admin" && role !== "manager" && role !== "agent") role = "agent";
+    out.push({
+      id: id, username: username, name: String(get("name") || "").trim() || username,
+      role: role, active: active, salt: salt, hash: hash,
+      lastLogin: userTimeCell(get("login")), createdAt: userTimeCell(get("created")), updatedAt: userTimeCell(get("updated"))
+    });
+  }
+  return out;
+}
+
+/* Writes the whole (small) account list in one request. Locked in doPost so
+   two managers editing at once cannot interleave rows. */
+function writeUsers(sh, users) {
+  var rows = [];
+  var seenId = {}, seenName = {};
+  for (var i = 0; i < users.length; i++) {
+    var u = users[i] || {};
+    var id = String(u.id || "").trim();
+    var username = String(u.username || "").trim();
+    var salt = String(u.salt || "").trim();
+    var hash = String(u.hash || "").trim();
+    if (!id || !username || !salt || !hash) continue;
+    var lname = username.toLowerCase();
+    if (seenId[id] || seenName[lname]) continue;
+    seenId[id] = true; seenName[lname] = true;
+    var role = String(u.role || "agent").trim().toLowerCase();
+    if (role !== "admin" && role !== "manager" && role !== "agent") role = "agent";
+    var av = u.active;
+    var active = (av === false || av === 0 || av === "0" || String(av).toLowerCase() === "false") ? 0 : 1;
+    rows.push([
+      id, username, String(u.name || username).trim(), role, active,
+      salt, hash, String(u.lastLogin || ""), String(u.createdAt || ""), String(u.updatedAt || "")
+    ]);
+  }
+  var last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, USER_COLUMNS.length).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, USER_COLUMNS.length).setValues(rows);
+  return rows.length;
 }

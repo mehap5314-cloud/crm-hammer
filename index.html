@@ -398,6 +398,15 @@ td .btn.sm{padding:4px 9px}
       <svg class="i" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
       <span data-i18n="action.login">دخول</span>
     </button>
+    <div id="loginLinkWrap" style="margin-top:10px">
+      <div id="loginSheetState" class="small muted" style="margin-bottom:6px"></div>
+      <button type="button" class="btn sm ghost block" id="loginLinkBtn" data-i18n="login.linkBtn">ربط الجهاز بالشيت</button>
+      <div id="loginLinkBox" class="hidden" style="margin-top:8px;text-align:start">
+        <div class="hint-box" style="margin-bottom:8px;line-height:1.8" data-i18n="login.linkHint"></div>
+        <textarea class="input" id="loginLinkInput" rows="2" dir="ltr" data-i18n-placeholder="login.linkPh" placeholder="…"></textarea>
+        <button type="button" class="btn sm primary block" style="margin-top:8px" id="loginLinkSave" data-i18n="login.linkSave">ربط وسحب الحسابات</button>
+      </div>
+    </div>
     <div class="login-foot">
       <span id="loginVer">CRM Hammer</span>
       <button type="button" class="btn sm ghost" id="loginLang">English</button>
@@ -473,7 +482,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -522,6 +531,9 @@ const DICT = {
     'settings.linkBtn':'نسخ رابط الجهاز التاني','settings.linkCopied':'تم نسخ الرابط — افتحه على الجهاز التاني مرة واحدة، وبعد الدخول البيانات هتنسحب تلقائياً.','settings.linkCopyMan':'انسخ الرابط ده وافتحه على الجهاز التاني:','settings.linkHint':'الرابط فيه عنوان السكربت والرمز — متشاركوش مع حد.',
     'archive.title':'أرشيف الشكاوى','archive.sub':'شكاوى 2021–2025 محفوظة في تاب CRM-Archive — ابحث فيها من غير ما تبطّئ الشكاوى الحالية.','archive.loading':'جارٍ تحميل الأرشيف…','archive.count':'{n} شكوى في الأرشيف','archive.shown':'{n} نتيجة','archive.pending':'{n} بانتظار الرفع','archive.search':'ابحث بالاسم أو الموبايل أو التكت أو الوصف…','archive.allYears':'كل السنوات','archive.empty':'لا توجد شكاوى مطابقة في الأرشيف','archive.importBtn':'استيراد شكاوى قديمة','archive.hint':'الأرشيف للبحث والعرض. لو محتاج تصحّح شكوى، استورد الملف مرة أخرى — الصفوف المكررة بتتخطى بنفس مفتاح الأرشفة.','archive.syncBtn':'رفع الأرشيف للشيت','archive.pullBtn':'سحب الأرشيف من الشيت','archive.syncing':'جارٍ رفع {a} من {n}…','archive.synced':'تم رفع {n} شكوى إلى تاب CRM-Archive','archive.syncStart':'جارٍ رفع {n} شكوى أرشيف للشيت في الخلفية…','archive.pulled':'تم سحب الأرشيف: {a} جديدة · {u} محدّثة','archive.detailTitle':'شكوى مؤرشفة','archive.readOnly':'أرشيف — للعرض فقط','archive.importHint':'تم اختيار الأرشيف — ارفع ملف 2021–2025. التكرار بيتكشف بالمفتاح الخماسي.',
     'settings.needArchiveScript':'تاب الأرشيف (CRM-Archive) محتاج نسخة أحدث من Apps Script (v4). الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← New version.',
+    'settings.needUsersScript':'مزامنة الحسابات محتاجة نسخة أحدث من Apps Script (v5). الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← New version — وبعدين افتح النظام على جهاز المدير مرة واحدة عشان الحسابات ترفع للشيت.',
+    'login.linkBtn':'ربط الجهاز بالشيت / حساب من جهاز تاني؟','login.linkHint':'الصق هنا «رابط الجهاز التاني» اللي اتنسخ من الإعدادات على جهاز المدير (أو رابط Apps Script والرمز). بعد الربط هنضيف حسابك من الشيت وتقدر تدخل على طول.','login.linkPh':'الصق رابط الجهاز التاني هنا…','login.linkSave':'ربط وسحب الحسابات','login.sheetOn':'متصل بالشيت ✓ — الحسابات بتتزامن مع تاب CRM-Users.','login.sheetOff':'الشيت غير مربوط — الحسابات الموجودة على المتصفح ده بس.','login.needLink':'لو حسابك اتعمل على جهاز تاني، اضغط «ربط الجهاز بالشيت» تحت والصق رابط الجهاز التاني.','login.offline':'مفيش إنترنت — مش هينفع نسحب الحسابات من الشيت دلوقتي.','login.linkBad':'الرابط غير صالح — انسخ «رابط الجهاز التاني» من إعدادات جهاز المدير تاني.','login.linked':'تم ربط الجهاز بالشيت.','login.usersFound':'تم سحب {n} حساب من الشيت — جرّب الدخول تاني.','login.noUsers':'تم الربط بالشيت، لكن تاب CRM-Users لسه فاضي — افتح النظام على جهاز المدير مرة واحدة (بعد تحديث Apps Script لـ v5) عشان الحسابات تترفع.','login.syncFail':'الربط تم، لكن سحب الحسابات فشل: {e}',
+    'users.syncOn':'الحسابات بتتزامن مع تاب CRM-Users في الشيت — أي موظف يدخل من حسابه على أي جهاز.','users.syncOff':'الحسابات محفوظة على المتصفح ده بس — الموظف مش هيقدر يدخل من جهازه. فعّل مزامنة Google Sheet في الإعدادات، وبعدين ابعتله «رابط الجهاز التاني».','users.syncNow':'مزامنة الحسابات الآن','users.synced':'تمت مزامنة الحسابات مع الشيت.','users.syncFail':'فشلت مزامنة الحسابات: {e}',
     'db.wait':'جارٍ تجهيز قاعدة البيانات — لو التطبيق مفتوح في نافذة تانية اقفلها عشان يكمل.','db.blockedTitle':'التطبيق مفتوح في نافذة تانية','db.blockedBody':'فيه نسخة قديمة من التطبيق لسه مفتوحة (نافذة أو تطبيق مثبّت)، وبتخلي تحديث قاعدة البيانات يستنى. اقفل كل نوافذ التطبيق التانية وبعدين اضغط تحديث — بياناتك محفوظة زي ما هي.','db.reload':'تحديث الصفحة','db.newer':'التطبيق اتحدّث في نافذة تانية — حدّث الصفحة عشان تكمّل على نفس البيانات.',
     'action.logout':'تسجيل الخروج',
     'pw.title':'غيّر كلمة المرور الافتراضية','pw.sub':'أول دخول بحساب {u} لازم تحط كلمة مرور خاصة بيك — الافتراضية معروفة لأي حد.','pw.new':'كلمة المرور الجديدة','pw.repeat':'تأكيد كلمة المرور','pw.save':'حفظ كلمة المرور','pw.mismatch':'كلمتا المرور مش متطابقتين.','pw.notDefault':'مش مسموح تستخدم كلمة المرور الافتراضية.','pw.saved':'تم تغيير كلمة المرور.',
@@ -550,6 +562,9 @@ const DICT = {
     'settings.linkBtn':'Copy the other-device link','settings.linkCopied':'Link copied — open it once on the other device; after login the data pulls automatically.','settings.linkCopyMan':'Copy this link and open it on the other device:','settings.linkHint':'The link contains the script URL and token — keep it private.',
     'archive.title':'Complaints archive','archive.sub':'2021–2025 complaints kept in the CRM-Archive tab — search them without slowing the live CRM.','archive.loading':'Loading the archive…','archive.count':'{n} archived complaints','archive.shown':'{n} results','archive.pending':'{n} waiting to upload','archive.search':'Search name, phone, ticket or description…','archive.allYears':'All years','archive.empty':'No archived complaints match these filters','archive.importBtn':'Import old complaints','archive.hint':'The archive is searchable and read-only. To correct a complaint, re-import the file — duplicate rows are skipped with the same archive key.','archive.syncBtn':'Upload archive to sheet','archive.pullBtn':'Pull archive from sheet','archive.syncing':'Uploading {a} of {n}…','archive.synced':'Uploaded {n} complaints to the CRM-Archive tab','archive.syncStart':'Uploading {n} archived complaints in the background…','archive.pulled':'Archive pulled: {a} new · {u} updated','archive.detailTitle':'Archived complaint','archive.readOnly':'Archive — read only','archive.importHint':'Archive selected — upload the 2021–2025 file. Duplicates are detected with the five-field key.',
     'settings.needArchiveScript':'The archive tab (CRM-Archive) needs a newer Apps Script version (v4). Paste the new Code.gs, then Deploy > Manage deployments > New version.',
+    'settings.needUsersScript':'Account sync needs a newer Apps Script version (v5). Paste the new Code.gs, then Deploy > Manage deployments > New version — then open the app once on the manager device so accounts upload to the sheet.',
+    'login.linkBtn':'Link this device to the sheet / account from another device?','login.linkHint':'Paste the “other-device link” copied from Settings on the manager device (or the Apps Script URL and token). After linking, your account is pulled from the sheet and you can sign in.','login.linkPh':'Paste the other-device link here…','login.linkSave':'Link and pull accounts','login.sheetOn':'Sheet linked ✓ — accounts sync through the CRM-Users tab.','login.sheetOff':'No sheet linked — only accounts saved in this browser can sign in.','login.needLink':'If your account was created on another device, press “Link this device to the sheet” below and paste the other-device link.','login.offline':'You are offline — accounts cannot be pulled from the sheet right now.','login.linkBad':'Invalid link — copy the “other-device link” from the manager device Settings again.','login.linked':'Device linked to the sheet.','login.usersFound':'Pulled {n} account(s) from the sheet — try signing in again.','login.noUsers':'Linked, but the CRM-Users tab is still empty — open the app once on the manager device (after updating Apps Script to v5) so accounts upload to the sheet.','login.syncFail':'Linked, but pulling accounts failed: {e}',
+    'users.syncOn':'Accounts sync through the CRM-Users tab in the sheet — employees can sign in from their own devices.','users.syncOff':'Accounts are saved in this browser only — the employee cannot sign in from their device. Enable Google Sheet sync in Settings, then send them the “other-device link”.','users.syncNow':'Sync accounts now','users.synced':'Accounts synced with the sheet.','users.syncFail':'Account sync failed: {e}',
     'db.wait':'Preparing the database — if the app is open in another window, close it so this can finish.','db.blockedTitle':'The app is open in another window','db.blockedBody':'An older copy of the app is still open (a tab or the installed app) and it is holding the database upgrade. Close the other app windows, then press Reload — your data is safe.','db.reload':'Reload','db.newer':'The app was updated in another window — reload this page to keep working on the same data.',
     'action.logout':'Log out',
     'pw.title':'Set your own password','pw.sub':'The first login for {u} must replace the default password — everyone who opens this app knows the default.','pw.new':'New password','pw.repeat':'Repeat password','pw.save':'Save password','pw.mismatch':'The two passwords do not match.','pw.notDefault':'The default password is not allowed.','pw.saved':'Password changed.',
@@ -756,11 +771,12 @@ function randomSalt() {
 }
 async function makeUser(username, name, password, role, active) {
   const salt = randomSalt();
+  const now = nowISO();
   return {
     id: uid(), username: String(username).trim(), name: String(name || username).trim(),
     role: role || 'agent', active: active === false ? false : true,
     salt, hash: await hashPassword(password, salt),
-    createdAt: nowISO(), lastLogin: ''
+    createdAt: now, updatedAt: now, lastLogin: ''
   };
 }
 
@@ -1162,6 +1178,43 @@ function applySheetFromUrl() {
   } catch (_) { return false; }
 }
 
+/* Same idea for a link pasted on the login screen: accepts the full
+   ?sheet=...&token=... link, or a direct Apps Script /exec URL (+ ?token=). */
+function applySheetFromLink(raw) {
+  const txt = String(raw == null ? '' : raw).replace(/\s+/g, '');
+  if (!txt) return false;
+  let url;
+  try { url = new URL(txt, location.href); } catch (_) { return false; }
+  const good = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/i;
+  const sheetParam = url.searchParams.get('sheet');
+  const sheetUrl = sheetParam ? normalizeSheetUrl(sheetParam) : normalizeSheetUrl(txt);
+  if (!good.test(sheetUrl)) return false;
+  state.settings.sheetUrl = sheetUrl;
+  const tk = url.searchParams.get('token');
+  if (tk) state.settings.sheetToken = cleanToken(tk);
+  state.settings.autoSync = true;
+  saveSettings();
+  return true;
+}
+
+async function linkDeviceFromLogin() {
+  const inp = $('#loginLinkInput');
+  const raw = inp ? inp.value : '';
+  if (!applySheetFromLink(raw)) return toast(t('login.linkBad'), 'err');
+  if (inp) inp.value = '';
+  updateLoginLinkState();
+  const box = $('#loginLinkBox'); if (box) box.classList.add('hidden');
+  const err = $('#loginErr'); if (err) err.classList.add('hidden');
+  toast(t('login.linked'), 'ok');
+  try {
+    const n = await pullUsersFromSheet(false);
+    if (n) toast(t('login.usersFound', { n }), 'ok');
+    else toast(t('login.noUsers'), 'warn');
+  } catch (e) {
+    toast(t('login.syncFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+  }
+}
+
 async function copySyncLink() {
   readSheetFields();
   if (!sheetConfigured()) return toast(t('common.noSheet'), 'warn');
@@ -1188,6 +1241,209 @@ async function sheetPost(payload) {
     try { data = JSON.parse(txt); } catch (_) {}
     return { http: res.status, data, txt };
   } finally { clearTimeout(timer); }
+}
+
+/* ===================== Accounts shared via CRM-Users ==================== */
+/* Accounts used to live only in the browser where they were created, so an
+   employee opening the CRM on a phone/browser could never sign in. The sheet
+   carries them now (salted hashes only — never plain passwords); each device
+   pulls them on boot and again whenever a login fails. */
+function normUsername(v) {
+  return String(v == null ? '' : v).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').trim().toLowerCase();
+}
+function findUserByUsername(name) {
+  const n = normUsername(name);
+  if (!n) return null;
+  return state.users.find((x) => x && normUsername(x.username) === n) || null;
+}
+function isDefaultAccountName(name) {
+  return ['admin', 'manager', 'agent'].indexOf(normUsername(name)) >= 0;
+}
+function userToSheet(u) {
+  return {
+    id: String(u.id || ''), username: normUsername(u.username), name: String(u.name || u.username || ''),
+    role: u.role || 'agent', active: (u.active === false || u.active === 0) ? 0 : 1,
+    salt: String(u.salt || ''), hash: String(u.hash || ''),
+    lastLogin: String(u.lastLogin || ''), createdAt: String(u.createdAt || ''), updatedAt: String(u.updatedAt || '')
+  };
+}
+function userFromSheetRow(r) {
+  if (!r) return null;
+  const pick = (a, b) => (r[a] != null ? r[a] : (r[b] != null ? r[b] : ''));
+  const id = String(pick('id', 'User ID')).trim();
+  const username = normUsername(pick('username', 'Username'));
+  const salt = String(pick('salt', 'Salt')).trim();
+  const hash = String(pick('hash', 'Hash')).trim();
+  if (!id || !username || !salt || !hash) return null;
+  const role = String(pick('role', 'Role') || 'agent').trim().toLowerCase();
+  const ar = pick('active', 'Active');
+  const active = !(ar === false || ar === 0 || ar === '0' || String(ar).toLowerCase() === 'false');
+  return {
+    id, username, name: String(pick('name', 'Name') || username).trim() || username,
+    role: ['admin', 'manager', 'agent'].indexOf(role) >= 0 ? role : 'agent',
+    active, salt, hash,
+    lastLogin: String(pick('lastLogin', 'Last Login') || '').trim(),
+    createdAt: String(pick('createdAt', 'Created At') || '').trim(),
+    updatedAt: String(pick('updatedAt', 'Updated At') || '').trim()
+  };
+}
+function markUserPending(u) {
+  if (!u) return;
+  u.updatedAt = nowISO();
+  u._pending = 1;
+}
+function usersSyncErrorText(e) {
+  return String((e && e.message) || e || '').slice(0, 300);
+}
+let usersPullPromise = null, usersPushRunning = false, usersPushAgain = false;
+async function pushUsersToSheet(silent) {
+  readSheetFields();
+  if (!sheetConfigured() || !navigator.onLine) return 0;
+  if (usersPushRunning) { usersPushAgain = true; return 0; }
+  usersPushRunning = true;
+  try {
+    const users = state.users.filter((u) => u && u.id && u.username && u.salt && u.hash).map(userToSheet);
+    const r = await sheetPost({ action: 'saveUsers', users });
+    if (!r.data || !r.data.ok) {
+      if (r.data && /unknown action/i.test(String(r.data.error || ''))) throw new Error(t('settings.needUsersScript'));
+      throw new Error(await diagnoseSheet(r));
+    }
+    state.users.forEach((u) => { delete u._pending; });
+    saveUsers();
+    state.settings.userDeletes = [];
+    state.settings.usersSyncError = '';
+    state.settings.usersSyncedAt = nowISO();
+    saveSettings();
+    return Number(r.data.saved) || users.length;
+  } catch (e) {
+    state.settings.usersSyncError = usersSyncErrorText(e);
+    saveSettings();
+    if (!silent) throw e;
+    return 0;
+  } finally {
+    usersPushRunning = false;
+    if (usersPushAgain) { usersPushAgain = false; setTimeout(() => { pushUsersToSheet(true); }, 20); }
+  }
+}
+async function pullUsersFromSheet(silent) {
+  readSheetFields();
+  if (!sheetConfigured() || !navigator.onLine) return 0;
+  // If the boot pull is still in flight when the employee taps Login, wait
+  // for that same request instead of reporting a missing account.
+  if (!usersPullPromise) {
+    usersPullPromise = (async () => {
+      try {
+        const r = await sheetPost({ action: 'users' });
+        if (!r.data || !r.data.ok) {
+          if (r.data && /unknown action/i.test(String(r.data.error || ''))) throw new Error(t('settings.needUsersScript'));
+          throw new Error(await diagnoseSheet(r));
+        }
+        const remoteRaw = Array.isArray(r.data.users) ? r.data.users : [];
+        const deletes = Array.isArray(state.settings.userDeletes) ? state.settings.userDeletes : [];
+        const remote = remoteRaw.map(userFromSheetRow).filter(Boolean).filter((u) => deletes.indexOf(u.id) < 0);
+
+        if (!remote.length) {
+          // Brand-new CRM-Users tab, or every remote row was deleted locally.
+          const real = state.users.filter((u) => !isDefaultAccountName(u.username) && u.id && u.username && u.salt && u.hash);
+          if (remoteRaw.length === 0) {
+            // Only seed the tab from a device that has real accounts; a fresh
+            // employee browser with only default seeds must never upload them.
+            if (real.length) {
+              real.forEach((u) => { u._pending = 1; });
+              saveUsers();
+              await pushUsersToSheet(true);
+            }
+            return 0;
+          }
+          try { await pushUsersToSheet(true); } catch (_) {}
+          return 0;
+        }
+
+        // The sheet list is authoritative on other devices; keep local edits made
+        // offline (marked pending) when they are newer than the sheet row.
+        const byId = new Map(remote.map((u) => [u.id, u]));
+        const extras = [];
+        for (const lu of state.users) {
+          if (!lu || !lu._pending) continue;
+          const ru = byId.get(lu.id);
+          if (!ru || String(lu.updatedAt || '') > String(ru.updatedAt || '')) {
+            extras.push(lu);
+            byId.set(lu.id, lu);
+          }
+        }
+        const seenName = new Set();
+        const merged = [];
+        byId.forEach((u) => {
+          const k = normUsername(u.username);
+          if (!k || !u.salt || !u.hash || seenName.has(k)) return;
+          seenName.add(k);
+          merged.push(u);
+        });
+        const sig = (list) => JSON.stringify(list.map((u) => [
+          u.id, normUsername(u.username), u.name || '', u.role || '', u.active ? 1 : 0, u.salt, u.hash,
+          u.lastLogin || '', u.updatedAt || ''
+        ]).sort());
+        const changed = sig(merged) !== sig(state.users);
+        if (changed) { state.users = merged; saveUsers(); }
+        state.settings.usersSyncError = '';
+        saveSettings();
+        if (extras.length || deletes.length) {
+          try { await pushUsersToSheet(true); } catch (_) {}
+        }
+        if (state.session && !currentUser()) {
+          clearSession();
+          try { if (typeof showLogin === 'function') showLogin(); } catch (_) {}
+        } else if (changed && state.view === 'users' && document.getElementById('view-users')) {
+          try { renderUsers(); } catch (_) {}
+        }
+        return merged.length;
+      } finally {
+        usersPullPromise = null;
+      }
+    })();
+  }
+  try {
+    return await usersPullPromise;
+  } catch (e) {
+    state.settings.usersSyncError = usersSyncErrorText(e);
+    saveSettings();
+    if (!silent) throw e;
+    return 0;
+  }
+}
+function syncUsersSoon() {
+  if (!sheetConfigured() || !navigator.onLine) return;
+  pushUsersToSheet(true).then((n) => {
+    if (state.view === 'users' && document.getElementById('view-users')) { try { renderUsers(); } catch (_) {} }
+    return n;
+  }).catch(() => {});
+}
+/* After a successful login, refresh the account list from the sheet before
+   uploading anything: a manager may have reset this password or disabled the
+   account since this device last pulled. Never push a stale list over that. */
+async function refreshUsersAfterLogin() {
+  if (!sheetConfigured() || !navigator.onLine) return;
+  try {
+    await pullUsersFromSheet(true);
+    if (state.settings.usersSyncError) return;
+    const me = currentUser();
+    if (!me) return;
+    me.lastLogin = nowISO();
+    saveUsers();
+    await pushUsersToSheet(true);
+  } catch (_) {}
+}
+async function syncUsersNow() {
+  if (!sheetConfigured()) { toast(t('common.noSheet'), 'warn'); return; }
+  try {
+    await pullUsersFromSheet(false);
+    renderUsers();
+    if (state.settings.usersSyncError) toast(t('users.syncFail', { e: state.settings.usersSyncError.slice(0, 90) }), 'err');
+    else toast(t('users.synced'), 'ok');
+  } catch (e) {
+    renderUsers();
+    toast(t('users.syncFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+  }
 }
 
 let syncQueue = [], syncRunning = false, syncAllRunning = false;
@@ -2226,11 +2482,21 @@ function renderAudit() {
 }
 
 /* ============================ Users ==================================== */
+function usersSyncNotice() {
+  if (!sheetConfigured()) return '<div class="hint-box" style="margin-bottom:12px">' + esc(t('users.syncOff')) + '</div>';
+  const err = state.settings.usersSyncError;
+  return '<div class="hint-box" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+    '<span class="grow">' + esc(t('users.syncOn')) + '</span>' +
+    (err ? '<span class="pill escalated" style="white-space:normal;max-width:100%">' + esc(err.slice(0, 180)) + '</span>' : '') +
+    '<button class="btn sm" onclick="syncUsersNow()">' + ico('cloud') + ' ' + esc(t('users.syncNow')) + '</button>' +
+  '</div>';
+}
 function renderUsers() {
   const el = $('#view-users');
   el.innerHTML =
     '<div class="page-title"><div><h2>' + t('users.title') + '</h2><p>' + t('users.sub') + '</p></div>' +
       '<div class="right">' + '<button class="btn primary" onclick="openUserForm()">' + ico('plus') + t('users.new') + '</button></div></div>' +
+    usersSyncNotice() +
     '<div class="card card-pad"><div class="table-wrap"><table><thead><tr>' +
       '<th>' + t('users.name') + '</th><th>' + t('users.username') + '</th><th>' + t('users.role') + '</th><th>' + t('users.active') + '</th><th>' + t('users.lastLogin') + '</th><th style="text-align:end">' + t('users.actions') + '</th>' +
     '</tr></thead><tbody>' +
@@ -2279,17 +2545,22 @@ async function saveUser(id) {
       if (!others) return toast(t('common.noPerm'), 'err');
     }
     u.name = name; u.role = role;
+    markUserPending(u);
   } else {
-    const username = $('#uUser').value.trim().toLowerCase();
-    const pass = $('#uPass').value;
+    const username = normUsername($('#uUser').value);
+    // Trim accidental spaces (mobile keyboards add them) before hashing.
+    const pass = String($('#uPass').value || '').trim();
     if (!username || pass.length < 8) return toast(t('users.passHint'), 'err');
-    if (state.users.some((x) => x.username.toLowerCase() === username)) return toast(t('users.exists'), 'err');
-    state.users.push(await makeUser(username, name, pass, role, true));
+    if (findUserByUsername(username)) return toast(t('users.exists'), 'err');
+    const nu = await makeUser(username, name, pass, role, true);
+    markUserPending(nu);
+    state.users.push(nu);
   }
   saveUsers();
   closeModal();
   renderUsers();
   toast(t('users.saved'), 'ok');
+  syncUsersSoon();
 }
 
 function toggleUser(id) {
@@ -2302,7 +2573,8 @@ function toggleUser(id) {
     if (!others) return toast(t('common.noPerm'), 'err');
   }
   u.active = !u.active;
-  saveUsers(); renderUsers();
+  markUserPending(u);
+  saveUsers(); renderUsers(); syncUsersSoon();
 }
 function askDeleteUser(id) {
   const u = state.users.find((x) => x.id === id);
@@ -2326,7 +2598,12 @@ function deleteUser(id) {
     if (!others) return toast(t('common.noPerm'), 'err');
   }
   state.users = state.users.filter((x) => x.id !== id);
+  if (sheetConfigured()) {
+    state.settings.userDeletes = (Array.isArray(state.settings.userDeletes) ? state.settings.userDeletes : []).concat([id]);
+    saveSettings();
+  }
   saveUsers(); renderUsers();
+  syncUsersSoon();
 }
 function askResetPass(id) {
   const u = state.users.find((x) => x.id === id);
@@ -2342,11 +2619,13 @@ function askResetPass(id) {
 async function resetPass(id) {
   const u = state.users.find((x) => x.id === id);
   if (!u) return;
-  const pass = $('#uNewPass').value;
+  const pass = String($('#uNewPass').value || '').trim();
   if (pass.length < 8) return toast(t('users.passHint'), 'err');
   u.salt = randomSalt();
   u.hash = await hashPassword(pass, u.salt);
+  markUserPending(u);
   saveUsers(); closeModal(); toast(t('common.saved'), 'ok');
+  syncUsersSoon();
 }
 
 /* ======================= Duplicate cleanup ============================ */
@@ -3780,7 +4059,9 @@ const APPS_SCRIPT_CODE = [
   "var TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_TOKEN';",
   "var SHEET_NAME = 'CRM-Live';",
   "var ARCHIVE_SHEET_NAME = 'CRM-Archive';",
+  "var USERS_SHEET_NAME = 'CRM-Users';",
   "var COLUMNS = [\"CRM ID\",\"Ticket\",\"Start Call\",\"2nd Call\",\"Closing Date\",\"Branch\",\"Complaints Destination\",\"Mobile Type\",\"Sold By\",\"Customer Name\",\"Contact Number\",\"Description\",\"Final Conclusion\",\"Status\",\"Handled by\",\"Issue code\",\"Exception\",\"Exception End Date\",\"Amount Refund\",\"Refund Reason\",\"Follow up\",\"Note\",\"Created By\",\"Created At\",\"Updated By\",\"Updated At\",\"Deleted\"];",
+  "var USER_COLUMNS = [\"User ID\",\"Username\",\"Name\",\"Role\",\"Active\",\"Salt\",\"Hash\",\"Last Login\",\"Created At\",\"Updated At\"];",
   "",
   "function doGet(e) {",
   "  try {",
@@ -3803,23 +4084,49 @@ const APPS_SCRIPT_CODE = [
   "    var body = JSON.parse((e && e.postData && e.postData.contents) || \"{}\");",
   "    if (TOKEN && String(body.token || \"\").trim() !== String(TOKEN).trim()) return json({ ok: false, error: \"invalid token\" });",
   "    var ss = SpreadsheetApp.getActiveSpreadsheet();",
+  "    var action = String(body.action || \"\");",
+  "",
+  "    /* Accounts live in their own CRM-Users tab so a phone or browser that",
+  "       never created the account can still sign in. Only salted hashes are",
+  "       stored — never the password itself. */",
+  "    if (action === \"users\") {",
+  "      var ush = usersSheet(ss);",
+  "      ensureUserHeader(ush);",
+  "      return json({ ok: true, v: 5, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
+  "    }",
+  "    if (action === \"saveUsers\") {",
+  "      var lock = LockService.getScriptLock();",
+  "      lock.waitLock(25000);",
+  "      try {",
+  "        var wsh = usersSheet(ss);",
+  "        ensureUserHeader(wsh);",
+  "        var n = writeUsers(wsh, body.users || []);",
+  "        return json({ ok: true, saved: n, tab: USERS_SHEET_NAME });",
+  "      } finally {",
+  "        lock.releaseLock();",
+  "      }",
+  "    }",
+  "",
   "    var t = targetSheet(ss, body);",
   "    var sh = t.sh;",
   "    ensureHeader(sh);",
-  "    if (body.action === \"ping\") {",
+  "    if (action === \"ping\") {",
   "      var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);",
+  "      var ush2 = ss.getSheetByName(USERS_SHEET_NAME);",
   "      return json({",
-  "        ok: true, v: 4, sheet: ss.getName(), tab: sh.getName(),",
+  "        ok: true, v: 5, sheet: ss.getName(), tab: sh.getName(),",
   "        archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,",
   "        archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,",
-  "        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300",
+  "        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,",
+  "        usersTab: USERS_SHEET_NAME,",
+  "        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0",
   "      });",
   "    }",
-  "    if (body.action === \"upsert\") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }",
-  "    if (body.action === \"bulk\") {",
+  "    if (action === \"upsert\") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }",
+  "    if (action === \"bulk\") {",
   "      var recs = body.records || [];",
-  "      var n = upsertMany(sh, recs, !t.archive);",
-  "      return json({ ok: true, rows: n, tab: sh.getName() });",
+  "      var nBulk = upsertMany(sh, recs, !t.archive);",
+  "      return json({ ok: true, rows: nBulk, tab: sh.getName() });",
   "    }",
   "    return json({ ok: false, error: \"unknown action\" });",
   "  } catch (err) {",
@@ -3938,18 +4245,113 @@ const APPS_SCRIPT_CODE = [
   "  }",
   "  return appends.length + updates.length;",
   "}",
-  ""
+  "",
+  "/* ---------------------------- Accounts tab ---------------------------- */",
+  "function usersSheet(ss) {",
+  "  return ss.getSheetByName(USERS_SHEET_NAME) || ss.insertSheet(USERS_SHEET_NAME);",
+  "}",
+  "",
+  "function ensureUserHeader(sh) {",
+  "  if (sh.getLastRow() === 0 || !String(sh.getRange(1, 1).getValue() || \"\").trim()) {",
+  "    sh.getRange(1, 1, 1, USER_COLUMNS.length).setValues([USER_COLUMNS]);",
+  "    sh.setFrozenRows(1);",
+  "    return;",
+  "  }",
+  "  var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];",
+  "  for (var c = 0; c < USER_COLUMNS.length; c++) {",
+  "    if (have.indexOf(USER_COLUMNS[c]) < 0) {",
+  "      sh.getRange(1, sh.getLastColumn() + 1).setValue(USER_COLUMNS[c]);",
+  "      have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];",
+  "    }",
+  "  }",
+  "}",
+  "",
+  "function userTimeCell(v) {",
+  "  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd'T'HH:mm:ss'Z'\");",
+  "  return String(v == null ? \"\" : v).trim();",
+  "}",
+  "",
+  "function readUsers(sh) {",
+  "  var last = sh.getLastRow();",
+  "  if (last < 2) return [];",
+  "  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];",
+  "  var idx = {};",
+  "  for (var c = 0; c < head.length; c++) {",
+  "    var h = String(head[c] || \"\").trim().toLowerCase();",
+  "    if (h && idx[h] == null) idx[h] = c;",
+  "  }",
+  "  function col(name) { var i = idx[String(name).toLowerCase()]; return i == null ? -1 : i; }",
+  "  var cols = { id: col(\"User ID\"), user: col(\"Username\"), name: col(\"Name\"), role: col(\"Role\"), active: col(\"Active\"), salt: col(\"Salt\"), hash: col(\"Hash\"), login: col(\"Last Login\"), created: col(\"Created At\"), updated: col(\"Updated At\") };",
+  "  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();",
+  "  var out = [];",
+  "  for (var i = 0; i < vals.length; i++) {",
+  "    var row = vals[i];",
+  "    var get = function (k) { var j = cols[k]; return j < 0 ? \"\" : row[j]; };",
+  "    var id = String(get(\"id\") || \"\").trim();",
+  "    var username = String(get(\"user\") || \"\").trim();",
+  "    var salt = String(get(\"salt\") || \"\").trim();",
+  "    var hash = String(get(\"hash\") || \"\").trim();",
+  "    if (!id || !username || !salt || !hash) continue;",
+  "    var av = String(get(\"active\") == null ? \"\" : get(\"active\")).trim().toLowerCase();",
+  "    var active = !(av === \"0\" || av === \"false\" || av === \"no\" || av === \"inactive\");",
+  "    var role = String(get(\"role\") || \"agent\").trim().toLowerCase();",
+  "    if (role !== \"admin\" && role !== \"manager\" && role !== \"agent\") role = \"agent\";",
+  "    out.push({",
+  "      id: id, username: username, name: String(get(\"name\") || \"\").trim() || username,",
+  "      role: role, active: active, salt: salt, hash: hash,",
+  "      lastLogin: userTimeCell(get(\"login\")), createdAt: userTimeCell(get(\"created\")), updatedAt: userTimeCell(get(\"updated\"))",
+  "    });",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "/* Writes the whole (small) account list in one request. Locked in doPost so",
+  "   two managers editing at once cannot interleave rows. */",
+  "function writeUsers(sh, users) {",
+  "  var rows = [];",
+  "  var seenId = {}, seenName = {};",
+  "  for (var i = 0; i < users.length; i++) {",
+  "    var u = users[i] || {};",
+  "    var id = String(u.id || \"\").trim();",
+  "    var username = String(u.username || \"\").trim();",
+  "    var salt = String(u.salt || \"\").trim();",
+  "    var hash = String(u.hash || \"\").trim();",
+  "    if (!id || !username || !salt || !hash) continue;",
+  "    var lname = username.toLowerCase();",
+  "    if (seenId[id] || seenName[lname]) continue;",
+  "    seenId[id] = true; seenName[lname] = true;",
+  "    var role = String(u.role || \"agent\").trim().toLowerCase();",
+  "    if (role !== \"admin\" && role !== \"manager\" && role !== \"agent\") role = \"agent\";",
+  "    var av = u.active;",
+  "    var active = (av === false || av === 0 || av === \"0\" || String(av).toLowerCase() === \"false\") ? 0 : 1;",
+  "    rows.push([",
+  "      id, username, String(u.name || username).trim(), role, active,",
+  "      salt, hash, String(u.lastLogin || \"\"), String(u.createdAt || \"\"), String(u.updatedAt || \"\")",
+  "    ]);",
+  "  }",
+  "  var last = sh.getLastRow();",
+  "  if (last > 1) sh.getRange(2, 1, last - 1, USER_COLUMNS.length).clearContent();",
+  "  if (rows.length) sh.getRange(2, 1, rows.length, USER_COLUMNS.length).setValues(rows);",
+  "  return rows.length;",
+  "}",
+  "",
 ].join('\n');
 
 /* ============================ Language / theme ========================= */
+function updateLoginLinkState() {
+  const el = $('#loginSheetState');
+  if (el) el.textContent = sheetConfigured() ? t('login.sheetOn') : t('login.sheetOff');
+}
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   const ver = $('#loginVer');
   if (ver) ver.textContent = 'CRM Hammer v' + APP_VERSION;
   const lt = $('#loginLang');
   if (lt) lt.textContent = state.lang === 'ar' ? 'English' : 'العربية';
+  updateLoginLinkState();
   document.title = 'CRM Hammer — ' + t('app.tagline');
 }
 function setLang(lang) {
@@ -3982,22 +4384,53 @@ function showApp() {
 
 async function doLogin(e) {
   if (e) e.preventDefault();
-  const username = $('#loginUser').value.trim().toLowerCase();
-  const pass = $('#loginPass').value;
+  const username = normUsername($('#loginUser').value);
+  const passRaw = $('#loginPass').value;
   const errBox = $('#loginErr');
   errBox.classList.add('hidden');
   const btn = $('#loginBtn');
   btn.disabled = true;
+  let syncErr = '';
   try {
-    const user = state.users.find((x) => String(x.username).toLowerCase() === username);
-    let ok = false;
-    if (user && user.active) ok = (await hashPassword(pass, user.salt)) === user.hash;
-    if (!ok) { errBox.textContent = t('common.invalidLogin'); errBox.classList.remove('hidden'); return; }
+    const tryPass = async (u) => {
+      if (!u || u.active === false) return false;
+      const tries = [passRaw];
+      const trimmed = passRaw.trim();
+      if (trimmed && trimmed !== passRaw) tries.push(trimmed);
+      for (const p of tries) {
+        if (!p) continue;
+        try { if ((await hashPassword(p, u.salt)) === u.hash) return true; } catch (_) {}
+      }
+      return false;
+    };
+    let user = findUserByUsername(username);
+    let ok = await tryPass(user);
+    // Accounts are created on the manager's device. The shared CRM-Users tab
+    // is the source of truth, so a failed login on a new phone/browser pulls
+    // it once and retries before saying "wrong password".
+    if (!ok && username && sheetConfigured() && navigator.onLine) {
+      try { await pullUsersFromSheet(false); } catch (err) { syncErr = String(err.message || err); }
+      user = findUserByUsername(username);
+      ok = await tryPass(user);
+    }
+    if (!ok) {
+      let msg = t('common.invalidLogin');
+      if (!sheetConfigured()) msg += ' — ' + t('login.needLink');
+      else if (syncErr) msg += ' — ' + syncErr.slice(0, 160);
+      else if (!navigator.onLine) msg += ' — ' + t('login.offline');
+      errBox.textContent = msg;
+      errBox.classList.remove('hidden');
+      if (!sheetConfigured()) {
+        const lb = $('#loginLinkBox'); if (lb) lb.classList.remove('hidden');
+      }
+      return;
+    }
     user.lastLogin = nowISO(); saveUsers();
     saveSession(user);
     $('#loginPass').value = '';
     await addHistory({ ticket: '', code: 'login', details: user.username });
     showApp();
+    refreshUsersAfterLogin();
     if (await usesDefaultPassword(user)) forceNewPassword(user);
     else setTimeout(() => { autoPullIfEmpty(); }, 600);
   } finally { btn.disabled = false; }
@@ -4042,7 +4475,9 @@ async function saveForcedPassword(e) {
   if (DEFAULT_PW[String(user.username).toLowerCase()] === a) return fail(t('pw.notDefault'));
   user.salt = randomSalt();
   user.hash = await hashPassword(a, user.salt);
+  markUserPending(user);
   saveUsers();
+  syncUsersSoon();
   const w = document.getElementById('pwChangeEl');
   if (w && w.parentNode) w.parentNode.removeChild(w);
   await addHistory({ ticket: '', code: 'password', details: user.username + ' — default password replaced' });
@@ -4122,6 +4557,11 @@ async function boot() {  loadSettings();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+  // Accounts may have been created on another device (manager PC). Pull the
+  // shared CRM-Users tab in the background for whichever view is showing.
+  if (sheetConfigured() && navigator.onLine) {
+    setTimeout(() => { pullUsersFromSheet(true); }, 400);
+  }
   if (sheetConfigured() && state.settings.autoSync && pendingSync() && navigator.onLine) {
     setTimeout(() => { syncAllPending(); }, 3000);
   }
@@ -4134,6 +4574,18 @@ async function boot() {  loadSettings();
 function wireEvents() {
   $('#loginForm').addEventListener('submit', doLogin);
   $('#loginLang').addEventListener('click', toggleLang);
+  const llb = $('#loginLinkBtn');
+  if (llb) llb.addEventListener('click', () => {
+    const box = $('#loginLinkBox');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      const inp = $('#loginLinkInput');
+      if (inp) setTimeout(() => inp.focus(), 40);
+    }
+  });
+  const lls = $('#loginLinkSave');
+  if (lls) lls.addEventListener('click', linkDeviceFromLogin);
   $('#logoutBtn').addEventListener('click', logout);
   $('#langBtn').addEventListener('click', toggleLang);
   $('#themeBtn').addEventListener('click', toggleTheme);
@@ -4238,6 +4690,8 @@ window.renderImportPreview = renderImportPreview;
 window.closeModal = closeModal;
 window.renderAudit = renderAudit;
 window.handlePickedFile = handlePickedFile;
+window.syncUsersNow = syncUsersNow;
+window.linkDeviceFromLogin = linkDeviceFromLogin;
 
 boot();
 </script>
