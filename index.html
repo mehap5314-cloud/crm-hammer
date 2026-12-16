@@ -482,7 +482,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -526,7 +526,7 @@ const DICT = {
     'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس الشكوى)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…','import.year':'سنة الشيت (للتواريخ بدون سنة)','import.order':'ترتيب التاريخ في الملف','import.dmy':'يوم / شهر','import.mdy':'شهر / يوم','import.swap':'عكس اليوم والشهر في خلايا التواريخ','import.dateHint':'راجع عمود التاريخ في المعاينة قبل البدء — خصوصاً لو الشيت مسجّل يوم/شهر.','import.progress':'جارٍ الحفظ… {a} من {n}','import.sync':'تم الاستيراد — جارٍ رفع {n} شكوى للشيت في الخلفية','import.noIdb':'التخزين المؤقت محدود — افتح التطبيق في نافذة عادية عشان الاستيراد الكبير يتحفظ كامل.','import.headerless':'لم يتم العثور على صف عناوين — تم تخمين الأعمدة بترتيب شيت 2026 (Start Call أولاً). راجع المطابقة أدناه.','import.mapManual':'مطابقة الأعمدة يدوياً','import.mapHint':'اختر اسم الحقل المقابل لكل عمود — أي تغيير يعيد قراءة التواريخ فوراً.','import.sample':'مثال','import.field':'الحقل','import.dupMode':'مفتاح كشف التكرار','import.dup_phone_date':'الموبايل + التاريخ','import.dup_phone_date_code':'الموبايل + التاريخ + كود المشكلة','import.dup_phone_date_desc':'الموبايل + التاريخ + الوصف','import.dup_phone':'الموبايل فقط (أقصى تشديد)','import.dup_ticket':'التكت فقط','import.dupBreak':'موجود عندك: {a} · مكرر داخل الملف: {b}','import.dupChipExisting':'موجود','import.dupChipFile':'بالملف','import.dupCol':'مكرر؟','import.dupNone':'—','import.dupHint':'التكرار بيتكشف بنفس الموبايل + نفس تاريخ الشكوى (أو المفتاح اللي تختاره). الصفوف دي بتتخطى تلقائيًا ومش بتتحفظ.','import.clearFile':'مسح الملف واختيار ملف آخر','import.clearDone':'تم مسح الملف — تقدر ترفع ملف تاني','import.failed':'حصلت مشكلة أثناء الحفظ — الملف لسه في المعاينة. تقدر تمسحه وتنزل ملف تاني، أو تجرب «بدء الاستيراد» تاني.','import.cancelling':'جارٍ إلغاء الاستيراد…','import.cancelled':'تم إلغاء الاستيراد — اتحفظ {n} شكوى لحد دلوقتي','import.partial':'تم الحفظ جزئياً — راجع الشكاوى قبل ما ترفع ملف تاني.','import.allDup':'كل الصفوف في الملف موجودة بالفعل أو مكررة — مفيش جديد يتضاف.',
     'audit.title':'سجل النشاط','audit.sub':'كل إنشاء وتعديل وحذف مسجّل هنا','audit.when':'الوقت','audit.who':'المستخدم','audit.action':'الإجراء','audit.ticket':'التكت','audit.details':'التفاصيل','audit.empty':'لا يوجد نشاط بعد','audit.all':'كل الإجراءات',
     'users.title':'المستخدمون','users.sub':'إدارة الحسابات والصلاحيات','users.name':'الاسم','users.username':'اسم المستخدم','users.role':'الصلاحية','users.active':'نشط','users.actions':'إجراءات','users.new':'مستخدم جديد','users.pass':'كلمة المرور','users.passHint':'8 أحرف على الأقل','users.exists':'اسم المستخدم مستخدم بالفعل','users.saved':'تم حفظ المستخدم','users.selfDelete':'لا يمكنك حذف حسابك الحالي','users.inactive':'موقوف','users.reset':'كلمة مرور جديدة','users.created':'تاريخ الإنشاء','users.lastLogin':'آخر دخول',
-    'settings.title':'الإعدادات','settings.sub':'المزامنة والنسخ الاحتياطي والمظهر','settings.general':'عام','settings.lang':'اللغة الافتراضية','settings.theme':'الوضع الليلي','settings.pageSize':'عدد الصفوف بالصفحة','settings.arabic':'العربية','settings.english':'English','settings.sheet':'مزامنة Google Sheet','settings.sheetUrl':'رابط Apps Script (ينتهي بـ /exec)','settings.sheetToken':'رمز الحماية (Token)','settings.sheetHint':'اتبع الخطوات في README ثم الصق الرابط هنا. المزامنة تعمل تلقائياً بعد كل حفظ.','settings.sheetTest':'اختبار الاتصال','settings.sheetOk':'الاتصال ناجح — الشيت: {s}','settings.sheetFail':'فشل الاتصال: {e}','settings.tokenLen':'طول الرمز المحفوظ: {n} حرف','settings.diagToken':'الرمز غير مطابق. الرمز في التطبيق لازم يكون حرفاً بحرف زي سطر var TOKEN في Apps Script (بدون مسافات أو علامات اقتباس). وبعد أي تعديل في الكود: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.diagOldDeploy':'السكربت المنشور على الإنترنت لسه النسخة القديمة (اللي فيها TOKEN الافتراضي). لازم تنشر نسخة جديدة: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy. لو ده أول نشر: Deploy ← New deployment.','settings.diagHtml':'الرابط بيرجّع صفحة تسجيل دخول جوجل بدل JSON. السبب: النشر مش Anyone، أو الرابط مش Web app URL. تأكد من Deploy ← Manage deployments ← Who has access: Anyone، وانسخ رابط Web app (مش رابط /dev).','settings.diagNoJson':'الرد مش JSON: {e}','settings.diagOldScript':'السكربت المنشور قديم ومش فيه أوامر المزامنة الحالية. الصق كود Code.gs مرة أخرى ثم Deploy ← New version.','settings.diagNoTab':'الشيت أو التاب مش موجود. تأكد إن الاسم في SHEET_NAME مطابق لاسم التاب عندك.','settings.diagNet':'تعذّر الوصول للرابط: {e} — راجع الإنترنت وصحة الرابط.','settings.noProtection':'الاتصال ناجح لكن السكربت منشور بدون حماية: TOKEN فاضي. حطّ رمزاً طويلاً في سطر var TOKEN ثم انشر New version.','settings.lenMismatch':'الاتصال ناجح، لكن طول الرمز في التطبيق ({a}) مختلف عن طوله في السكربت ({b}). الأفضل تتأكد إنه نفس الرمز بالظبط.','settings.needBulk':'مزامنة {n} شكوى مرة واحدة محتاجة تحديث سكربت المزامنة أولاً: الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.pending':'{n} بانتظار المزامنة','settings.pull':'سحب من الشيت','settings.pulled':'تم سحب {n} شكوى','settings.pullHint':'اسحب أحدث البيانات من الشيت لمشاركة الشكاوى بين الأجهزة.','settings.syncNow':'مزامنة الآن','settings.synced':'تمت مزامنة {n} شكوى','settings.data':'النسخ الاحتياطي','settings.exportJson':'تصدير نسخة (JSON)','settings.importJson':'استعادة نسخة','settings.backupHint':'ملف JSON واحد يحتوي الشكاوى والسجل والمستخدمين والإعدادات — احفظه في مكان آمن.','users.deleteConfirm':'سيتم حذف حساب المستخدم نهائياً. متابعة؟','settings.danger':'منطقة الخطر','settings.wipe':'مسح كل البيانات','settings.wipeConfirm':'سيتم مسح كل الشكاوى والسجل نهائياً من هذا الجهاز. اكتب DELETE للتأكيد:','settings.about':'عن التطبيق','settings.appsScript':'كود Apps Script','settings.copyCode':'نسخ الكود','settings.copied':'تم النسخ','settings.dedup':'فحص التكرار','settings.dedupHint':'يكشف الشكاوى المكررة في الشكاوى الحالية (الأرشيف منفصل) بالمفتاح اللي تختاره — الافتراضي هو المفتاح الخماسي: النتيجة النهائية + الوصف + كود المشكلة + نوع الموبايل + رقم الموبايل. بيحتفظ بالنسخة الأكثر اكتمالًا وينقل الزيادات للسلة.','settings.dedupRun':'افحص التكرار','settings.dedupMode':'مفتاح الفحص','dedup.title':'الشكاوى المكررة','dedup.groups':'{g} مجموعة · {n} زيادة','dedup.groupsChip':'{g} مجموعة فيها تكرار','dedup.extraChip':'{n} شكوى زيادة','dedup.hint':'هيتم الاحتفاظ بالنسخة الأكثر اكتمالًا في كل مجموعة، ونقل أي بيانات ناقصة من الزيادات إليها، ثم نقل الباقي إلى السلة (تقدر ترجّعه من السلة في أي وقت).','dedup.keep':'القرار','dedup.keepChip':'يُحتفظ','dedup.removeChip':'للسلة','dedup.apply':'نقل الزيادات للسلة','dedup.done':'تم نقل {n} شكوى مكررة إلى السلة','dedup.none':'مفيش شكاوى مكررة بالمفتاح ده 🎉','dedup.more':'بيعرض أول {s} مجموعة من {g} — التنظيف بيشمل الكل.','dedup.needPerm':'فحص التكرار متاح للمدير فقط.','settings.restoreMode':'طريقة الاستعادة','settings.merge':'دمج','settings.replace':'استبدال كامل','settings.restored':'تمت الاستعادة ({n} شكوى)','settings.storage':'التخزين','settings.storageVal':'{n} شكوى · {h}','settings.logoutAll':'خروج من كل الأجهزة',
+    'settings.title':'الإعدادات','settings.sub':'المزامنة والنسخ الاحتياطي والمظهر','settings.general':'عام','settings.lang':'اللغة الافتراضية','settings.theme':'الوضع الليلي','settings.pageSize':'عدد الصفوف بالصفحة','settings.arabic':'العربية','settings.english':'English','settings.sheet':'مزامنة Google Sheet','settings.sheetUrl':'رابط Apps Script (ينتهي بـ /exec)','settings.sheetToken':'رمز الحماية (Token)','settings.sheetHint':'اتبع الخطوات في README ثم الصق الرابط هنا. المزامنة تعمل تلقائياً بعد كل حفظ، والتحديث المباشر بيظهر شكاوى أي موظف لباقي الفريق خلال ثوانٍ.','settings.sheetTest':'اختبار الاتصال','settings.sheetOk':'الاتصال ناجح — الشيت: {s}','settings.sheetFail':'فشل الاتصال: {e}','settings.tokenLen':'طول الرمز المحفوظ: {n} حرف','settings.diagToken':'الرمز غير مطابق. الرمز في التطبيق لازم يكون حرفاً بحرف زي سطر var TOKEN في Apps Script (بدون مسافات أو علامات اقتباس). وبعد أي تعديل في الكود: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.diagOldDeploy':'السكربت المنشور على الإنترنت لسه النسخة القديمة (اللي فيها TOKEN الافتراضي). لازم تنشر نسخة جديدة: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy. لو ده أول نشر: Deploy ← New deployment.','settings.diagHtml':'الرابط بيرجّع صفحة تسجيل دخول جوجل بدل JSON. السبب: النشر مش Anyone، أو الرابط مش Web app URL. تأكد من Deploy ← Manage deployments ← Who has access: Anyone، وانسخ رابط Web app (مش رابط /dev).','settings.diagNoJson':'الرد مش JSON: {e}','settings.diagOldScript':'السكربت المنشور قديم ومش فيه أوامر المزامنة الحالية. الصق كود Code.gs مرة أخرى ثم Deploy ← New version.','settings.diagNoTab':'الشيت أو التاب مش موجود. تأكد إن الاسم في SHEET_NAME مطابق لاسم التاب عندك.','settings.diagNet':'تعذّر الوصول للرابط: {e} — راجع الإنترنت وصحة الرابط.','settings.noProtection':'الاتصال ناجح لكن السكربت منشور بدون حماية: TOKEN فاضي. حطّ رمزاً طويلاً في سطر var TOKEN ثم انشر New version.','settings.lenMismatch':'الاتصال ناجح، لكن طول الرمز في التطبيق ({a}) مختلف عن طوله في السكربت ({b}). الأفضل تتأكد إنه نفس الرمز بالظبط.','settings.needBulk':'مزامنة {n} شكوى مرة واحدة محتاجة تحديث سكربت المزامنة أولاً: الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.pending':'{n} بانتظار المزامنة','settings.pull':'سحب من الشيت','settings.pulled':'تم سحب {n} شكوى','settings.pullHint':'اسحب أحدث البيانات من الشيت لمشاركة الشكاوى بين الأجهزة.','settings.syncNow':'مزامنة الآن','settings.synced':'تمت مزامنة {n} شكوى','settings.data':'النسخ الاحتياطي','settings.exportJson':'تصدير نسخة (JSON)','settings.importJson':'استعادة نسخة','settings.backupHint':'ملف JSON واحد يحتوي الشكاوى والسجل والمستخدمين والإعدادات — احفظه في مكان آمن.','users.deleteConfirm':'سيتم حذف حساب المستخدم نهائياً. متابعة؟','settings.danger':'منطقة الخطر','settings.wipe':'مسح كل البيانات','settings.wipeConfirm':'سيتم مسح كل الشكاوى والسجل نهائياً من هذا الجهاز. اكتب DELETE للتأكيد:','settings.about':'عن التطبيق','settings.appsScript':'كود Apps Script','settings.copyCode':'نسخ الكود','settings.copied':'تم النسخ','settings.dedup':'فحص التكرار','settings.dedupHint':'يكشف الشكاوى المكررة في الشكاوى الحالية (الأرشيف منفصل) بالمفتاح اللي تختاره — الافتراضي هو المفتاح الخماسي: النتيجة النهائية + الوصف + كود المشكلة + نوع الموبايل + رقم الموبايل. بيحتفظ بالنسخة الأكثر اكتمالًا وينقل الزيادات للسلة.','settings.dedupRun':'افحص التكرار','settings.dedupMode':'مفتاح الفحص','dedup.title':'الشكاوى المكررة','dedup.groups':'{g} مجموعة · {n} زيادة','dedup.groupsChip':'{g} مجموعة فيها تكرار','dedup.extraChip':'{n} شكوى زيادة','dedup.hint':'هيتم الاحتفاظ بالنسخة الأكثر اكتمالًا في كل مجموعة، ونقل أي بيانات ناقصة من الزيادات إليها، ثم نقل الباقي إلى السلة (تقدر ترجّعه من السلة في أي وقت).','dedup.keep':'القرار','dedup.keepChip':'يُحتفظ','dedup.removeChip':'للسلة','dedup.apply':'نقل الزيادات للسلة','dedup.done':'تم نقل {n} شكوى مكررة إلى السلة','dedup.none':'مفيش شكاوى مكررة بالمفتاح ده 🎉','dedup.more':'بيعرض أول {s} مجموعة من {g} — التنظيف بيشمل الكل.','dedup.needPerm':'فحص التكرار متاح للمدير فقط.','settings.restoreMode':'طريقة الاستعادة','settings.merge':'دمج','settings.replace':'استبدال كامل','settings.restored':'تمت الاستعادة ({n} شكوى)','settings.storage':'التخزين','settings.storageVal':'{n} شكوى · {h}','settings.logoutAll':'خروج من كل الأجهزة',
     'import.dup_full':'النتيجة النهائية + الوصف + كود المشكلة + نوع الموبايل + رقم الموبايل','import.target':'الاستيراد إلى','import.targetLive':'الشكاوى الحالية (CRM-Live)','import.targetArchive':'الأرشيف (2021–2025)','import.targetLiveHint':'الشكاوى الجديدة بتتضاف للشكاوى الحالية.','import.targetArchiveHint':'الشكاوى القديمة بتتحفظ في تاب CRM-Archive منفصل وبحث سريع.','import.doneArchive':'تمت أرشفة {n} شكوى',
     'settings.linkBtn':'نسخ رابط الجهاز التاني','settings.linkCopied':'تم نسخ الرابط — افتحه على الجهاز التاني مرة واحدة، وبعد الدخول البيانات هتنسحب تلقائياً.','settings.linkCopyMan':'انسخ الرابط ده وافتحه على الجهاز التاني:','settings.linkHint':'الرابط فيه عنوان السكربت والرمز — متشاركوش مع حد.',
     'archive.title':'أرشيف الشكاوى','archive.sub':'شكاوى 2021–2025 محفوظة في تاب CRM-Archive — ابحث فيها من غير ما تبطّئ الشكاوى الحالية.','archive.loading':'جارٍ تحميل الأرشيف…','archive.count':'{n} شكوى في الأرشيف','archive.shown':'{n} نتيجة','archive.pending':'{n} بانتظار الرفع','archive.search':'ابحث بالاسم أو الموبايل أو التكت أو الوصف…','archive.allYears':'كل السنوات','archive.empty':'لا توجد شكاوى مطابقة في الأرشيف','archive.importBtn':'استيراد شكاوى قديمة','archive.hint':'الأرشيف للبحث والعرض. لو محتاج تصحّح شكوى، استورد الملف مرة أخرى — الصفوف المكررة بتتخطى بنفس مفتاح الأرشفة.','archive.syncBtn':'رفع الأرشيف للشيت','archive.pullBtn':'سحب الأرشيف من الشيت','archive.syncing':'جارٍ رفع {a} من {n}…','archive.synced':'تم رفع {n} شكوى إلى تاب CRM-Archive','archive.syncStart':'جارٍ رفع {n} شكوى أرشيف للشيت في الخلفية…','archive.pulled':'تم سحب الأرشيف: {a} جديدة · {u} محدّثة','archive.detailTitle':'شكوى مؤرشفة','archive.readOnly':'أرشيف — للعرض فقط','archive.importHint':'تم اختيار الأرشيف — ارفع ملف 2021–2025. التكرار بيتكشف بالمفتاح الخماسي.',
@@ -538,6 +538,8 @@ const DICT = {
     'action.logout':'تسجيل الخروج',
     'pw.title':'غيّر كلمة المرور الافتراضية','pw.sub':'أول دخول بحساب {u} لازم تحط كلمة مرور خاصة بيك — الافتراضية معروفة لأي حد.','pw.new':'كلمة المرور الجديدة','pw.repeat':'تأكيد كلمة المرور','pw.save':'حفظ كلمة المرور','pw.mismatch':'كلمتا المرور مش متطابقتين.','pw.notDefault':'مش مسموح تستخدم كلمة المرور الافتراضية.','pw.saved':'تم تغيير كلمة المرور.',
     'sync.autoPulled':'تم سحب {n} شكوى من الشيت إلى هذا الجهاز.',
+    'sync.liveNew':'ظهرت {n} شكوى جديدة من زميل — تم تحديث القائمة تلقائياً.',
+    'sync.liveTitle':'تحديث مباشر — أي شكوى يسجّلها موظف تظهر تلقائياً لباقي الموظفين خلال ثوانٍ.',
     'dash.localOnly':'البيانات على هذا المتصفح فقط','dash.localOnlyHint':'لو فتحت النظام من جهاز أو متصفح تاني هتلاقيه فاضي — فعّل مزامنة Google Sheet عشان البيانات تكون مشتركة بين كل الأجهزة.','dash.sheetOn':'المزامنة مفعّلة','dash.sheetOnHint':'الشيت هو النسخة المشتركة بين الأجهزة. «سحب» بيجيب تعديلات الأجهزة التانية، والأرشيف في تاب CRM-Archive.','dash.syncErr':'تعذّرت المزامنة',
     'archive.emptyAll':'الأرشيف فاضي — استورد ملفات 2021–2025 أو اسحب الأرشيف من الشيت.',
     'common.yes':'نعم','common.no':'لا','common.none':'—','common.all':'الكل','common.today':'اليوم','common.saved':'تم الحفظ','common.error':'حدث خطأ','common.loading':'جارٍ التحميل…','common.of':'من','common.confirmDelete':'سيتم نقل الشكوى إلى المحذوفات. متابعة؟','common.deleted':'تم النقل إلى المحذوفات','common.offline':'غير متصل','common.online':'متزامن','common.unsynced':'{n} بانتظار المزامنة','common.synced':'الشيت متزامن','common.noSheet':'الشيت غير مفعّل','common.invalidLogin':'اسم المستخدم أو كلمة المرور غير صحيحة','common.noPerm':'ليس لديك صلاحية لهذا الإجراء','common.optional':'اختياري','common.required':'مطلوب','common.select':'اختر…','common.unknown':'غير معروف','common.backupDone':'تم تنزيل النسخة الاحتياطية','common.badFile':'ملف غير صالح','common.canceled':'تم الإلغاء','common.copy':'نسخ','common.details':'التفاصيل','common.history':'سجل التغييرات','common.noHistory':'لا يوجد سجل','common.user':'المستخدم','common.role':'الصلاحية','common.saveFailed':'تعذّر الحفظ — تحقق من مساحة المتصفح',
@@ -557,7 +559,7 @@ const DICT = {
     'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same complaint)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…','import.year':'Sheet year (dates without a year)','import.order':'Date order in the file','import.dmy':'Day / Month','import.mdy':'Month / Day','import.swap':'Swap day and month in date cells','import.dateHint':'Check the date column in the preview before starting — especially for day/month sheets.','import.progress':'Saving… {a} of {n}','import.sync':'Imported — uploading {n} complaint(s) to the sheet in the background','import.noIdb':'Temporary storage is limited — open the app in a normal window so a large import is fully saved.','import.headerless':'No header row found — columns were guessed with the 2026 sheet order (Start Call first). Check the mapping below.','import.mapManual':'Map columns manually','import.mapHint':'Pick the matching field for each column — any change re-reads the dates instantly.','import.sample':'Sample','import.field':'Field','import.dupMode':'Duplicate detection key','import.dup_phone_date':'Phone + date','import.dup_phone_date_code':'Phone + date + issue code','import.dup_phone_date_desc':'Phone + date + description','import.dup_phone':'Phone only (strictest)','import.dup_ticket':'Ticket only','import.dupBreak':'Already in CRM: {a} · repeated in file: {b}','import.dupChipExisting':'Existing','import.dupChipFile':'In file','import.dupCol':'Duplicate?','import.dupNone':'—','import.dupHint':'Duplicates are detected by the same phone + same complaint date (or the key you choose). Those rows are skipped automatically and are not saved.','import.clearFile':'Remove file & choose another','import.clearDone':'File cleared — you can upload another one','import.failed':'Something went wrong while saving — the file is still in the preview. You can remove it and upload another file, or try Start import again.','import.cancelling':'Cancelling the import…','import.cancelled':'Import cancelled — {n} complaint(s) were saved so far','import.partial':'Saved partially — review the complaints before uploading another file.','import.allDup':'All rows in this file already exist or are duplicates — nothing new to add.',
     'audit.title':'Activity log','audit.sub':'Every create, update and delete is recorded','audit.when':'When','audit.who':'User','audit.action':'Action','audit.ticket':'Ticket','audit.details':'Details','audit.empty':'No activity yet','audit.all':'All actions',
     'users.title':'Users','users.sub':'Manage accounts and permissions','users.name':'Name','users.username':'Username','users.role':'Role','users.active':'Active','users.actions':'Actions','users.new':'New user','users.pass':'Password','users.passHint':'At least 8 characters','users.exists':'Username already exists','users.saved':'User saved','users.selfDelete':'You cannot delete your own account','users.inactive':'Disabled','users.reset':'New password','users.created':'Created','users.lastLogin':'Last login',
-    'settings.title':'Settings','settings.sub':'Sync, backup and appearance','settings.general':'General','settings.lang':'Default language','settings.theme':'Dark mode','settings.pageSize':'Rows per page','settings.arabic':'العربية','settings.english':'English','settings.sheet':'Google Sheet sync','settings.sheetUrl':'Apps Script URL (ends with /exec)','settings.sheetToken':'Security token','settings.sheetHint':'Follow the README steps then paste the URL here. Sync runs automatically after each save.','settings.sheetTest':'Test connection','settings.sheetOk':'Connected - sheet: {s}','settings.sheetFail':'Connection failed: {e}','settings.tokenLen':'Saved token length: {n} characters','settings.diagToken':'Token mismatch. The token in the app must match var TOKEN in Apps Script exactly (no spaces or quotes). After any code change: Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.diagOldDeploy':'The deployment is still running the old code (with the default TOKEN). Publish a new version: Deploy > Manage deployments > pencil > Version: New version > Deploy. First time only: Deploy > New deployment.','settings.diagHtml':'The URL returns a Google sign-in page instead of JSON. The deployment is not set to Anyone, or the URL is not a Web app URL. Check Deploy > Manage deployments > Who has access: Anyone, and copy the Web app URL (not the /dev URL).','settings.diagNoJson':'Response is not JSON: {e}','settings.diagOldScript':'The deployed script is outdated and lacks the current sync actions. Paste Code.gs again, then Deploy > New version.','settings.diagNoTab':'Sheet or tab not found. Make sure SHEET_NAME matches your tab name.','settings.diagNet':'Could not reach the URL: {e} - check the internet connection and the URL.','settings.noProtection':'Connected, but the script is published with no protection: TOKEN is empty. Set a long token in var TOKEN, then Deploy > New version.','settings.lenMismatch':'Connected, but the app token length ({a}) differs from the script token length ({b}). Make sure both are exactly the same value.','settings.needBulk':'Syncing {n} complaints at once needs the updated sync script: paste the new Code.gs, then Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.pending':'{n} waiting to sync','settings.pull':'Pull from sheet','settings.pulled':'Pulled {n} complaints','settings.pullHint':'Pull the latest data from the sheet to share complaints across devices.','settings.syncNow':'Sync now','settings.synced':'Synced {n} complaints','settings.data':'Backup','settings.exportJson':'Export backup (JSON)','settings.importJson':'Restore backup','settings.backupHint':'One JSON file with complaints, history, users and settings — keep it somewhere safe.','users.deleteConfirm':'This user account will be permanently deleted. Continue?','settings.danger':'Danger zone','settings.wipe':'Erase all data','settings.wipeConfirm':'All complaints and history will be erased from this device. Type DELETE to confirm:','settings.about':'About','settings.appsScript':'Apps Script code','settings.copyCode':'Copy code','settings.copied':'Copied','settings.dedup':'Duplicate check','settings.dedupHint':'Finds duplicates in the live complaints (the archive is separate) using the key you choose — the default is the five-field key: final conclusion + description + issue code + mobile type + phone. Keeps the most complete copy and moves extras to Trash.','settings.dedupRun':'Scan for duplicates','settings.dedupMode':'Detection key','dedup.title':'Duplicate complaints','dedup.groups':'{g} groups · {n} extra','dedup.groupsChip':'{g} duplicate groups','dedup.extraChip':'{n} extra complaint(s)','dedup.hint':'The most complete copy in each group is kept, any missing data from the extras is copied into it, then the rest are moved to Trash (you can restore them any time).','dedup.keep':'Keep','dedup.keepChip':'KEEP','dedup.removeChip':'TO TRASH','dedup.apply':'Move extras to Trash','dedup.done':'{n} duplicate complaint(s) moved to Trash','dedup.none':'No duplicates found with this key 🎉','dedup.more':'Showing the first {s} of {g} groups — cleanup still covers all of them.','dedup.needPerm':'Only a manager or admin can scan for duplicates.','settings.restoreMode':'Restore mode','settings.merge':'Merge','settings.replace':'Replace all','settings.restored':'Restored ({n} complaints)','settings.storage':'Storage','settings.storageVal':'{n} complaints · {h}','settings.logoutAll':'Sign out everywhere',
+    'settings.title':'Settings','settings.sub':'Sync, backup and appearance','settings.general':'General','settings.lang':'Default language','settings.theme':'Dark mode','settings.pageSize':'Rows per page','settings.arabic':'العربية','settings.english':'English','settings.sheet':'Google Sheet sync','settings.sheetUrl':'Apps Script URL (ends with /exec)','settings.sheetToken':'Security token','settings.sheetHint':'Follow the README steps then paste the URL here. Sync runs automatically after each save, and live updates show complaints logged by any employee to the whole team within seconds.','settings.sheetTest':'Test connection','settings.sheetOk':'Connected - sheet: {s}','settings.sheetFail':'Connection failed: {e}','settings.tokenLen':'Saved token length: {n} characters','settings.diagToken':'Token mismatch. The token in the app must match var TOKEN in Apps Script exactly (no spaces or quotes). After any code change: Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.diagOldDeploy':'The deployment is still running the old code (with the default TOKEN). Publish a new version: Deploy > Manage deployments > pencil > Version: New version > Deploy. First time only: Deploy > New deployment.','settings.diagHtml':'The URL returns a Google sign-in page instead of JSON. The deployment is not set to Anyone, or the URL is not a Web app URL. Check Deploy > Manage deployments > Who has access: Anyone, and copy the Web app URL (not the /dev URL).','settings.diagNoJson':'Response is not JSON: {e}','settings.diagOldScript':'The deployed script is outdated and lacks the current sync actions. Paste Code.gs again, then Deploy > New version.','settings.diagNoTab':'Sheet or tab not found. Make sure SHEET_NAME matches your tab name.','settings.diagNet':'Could not reach the URL: {e} - check the internet connection and the URL.','settings.noProtection':'Connected, but the script is published with no protection: TOKEN is empty. Set a long token in var TOKEN, then Deploy > New version.','settings.lenMismatch':'Connected, but the app token length ({a}) differs from the script token length ({b}). Make sure both are exactly the same value.','settings.needBulk':'Syncing {n} complaints at once needs the updated sync script: paste the new Code.gs, then Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.pending':'{n} waiting to sync','settings.pull':'Pull from sheet','settings.pulled':'Pulled {n} complaints','settings.pullHint':'Pull the latest data from the sheet to share complaints across devices.','settings.syncNow':'Sync now','settings.synced':'Synced {n} complaints','settings.data':'Backup','settings.exportJson':'Export backup (JSON)','settings.importJson':'Restore backup','settings.backupHint':'One JSON file with complaints, history, users and settings — keep it somewhere safe.','users.deleteConfirm':'This user account will be permanently deleted. Continue?','settings.danger':'Danger zone','settings.wipe':'Erase all data','settings.wipeConfirm':'All complaints and history will be erased from this device. Type DELETE to confirm:','settings.about':'About','settings.appsScript':'Apps Script code','settings.copyCode':'Copy code','settings.copied':'Copied','settings.dedup':'Duplicate check','settings.dedupHint':'Finds duplicates in the live complaints (the archive is separate) using the key you choose — the default is the five-field key: final conclusion + description + issue code + mobile type + phone. Keeps the most complete copy and moves extras to Trash.','settings.dedupRun':'Scan for duplicates','settings.dedupMode':'Detection key','dedup.title':'Duplicate complaints','dedup.groups':'{g} groups · {n} extra','dedup.groupsChip':'{g} duplicate groups','dedup.extraChip':'{n} extra complaint(s)','dedup.hint':'The most complete copy in each group is kept, any missing data from the extras is copied into it, then the rest are moved to Trash (you can restore them any time).','dedup.keep':'Keep','dedup.keepChip':'KEEP','dedup.removeChip':'TO TRASH','dedup.apply':'Move extras to Trash','dedup.done':'{n} duplicate complaint(s) moved to Trash','dedup.none':'No duplicates found with this key 🎉','dedup.more':'Showing the first {s} of {g} groups — cleanup still covers all of them.','dedup.needPerm':'Only a manager or admin can scan for duplicates.','settings.restoreMode':'Restore mode','settings.merge':'Merge','settings.replace':'Replace all','settings.restored':'Restored ({n} complaints)','settings.storage':'Storage','settings.storageVal':'{n} complaints · {h}','settings.logoutAll':'Sign out everywhere',
     'import.dup_full':'Final conclusion + description + issue code + mobile type + phone','import.target':'Import into','import.targetLive':'Current complaints (CRM-Live)','import.targetArchive':'Archive (2021–2025)','import.targetLiveHint':'New complaints are added to the current CRM.','import.targetArchiveHint':'Old complaints go to the separate CRM-Archive tab with fast search.','import.doneArchive':'Archived {n} complaints',
     'settings.linkBtn':'Copy the other-device link','settings.linkCopied':'Link copied — open it once on the other device; after login the data pulls automatically.','settings.linkCopyMan':'Copy this link and open it on the other device:','settings.linkHint':'The link contains the script URL and token — keep it private.',
     'archive.title':'Complaints archive','archive.sub':'2021–2025 complaints kept in the CRM-Archive tab — search them without slowing the live CRM.','archive.loading':'Loading the archive…','archive.count':'{n} archived complaints','archive.shown':'{n} results','archive.pending':'{n} waiting to upload','archive.search':'Search name, phone, ticket or description…','archive.allYears':'All years','archive.empty':'No archived complaints match these filters','archive.importBtn':'Import old complaints','archive.hint':'The archive is searchable and read-only. To correct a complaint, re-import the file — duplicate rows are skipped with the same archive key.','archive.syncBtn':'Upload archive to sheet','archive.pullBtn':'Pull archive from sheet','archive.syncing':'Uploading {a} of {n}…','archive.synced':'Uploaded {n} complaints to the CRM-Archive tab','archive.syncStart':'Uploading {n} archived complaints in the background…','archive.pulled':'Archive pulled: {a} new · {u} updated','archive.detailTitle':'Archived complaint','archive.readOnly':'Archive — read only','archive.importHint':'Archive selected — upload the 2021–2025 file. Duplicates are detected with the five-field key.',
@@ -569,6 +571,8 @@ const DICT = {
     'action.logout':'Log out',
     'pw.title':'Set your own password','pw.sub':'The first login for {u} must replace the default password — everyone who opens this app knows the default.','pw.new':'New password','pw.repeat':'Repeat password','pw.save':'Save password','pw.mismatch':'The two passwords do not match.','pw.notDefault':'The default password is not allowed.','pw.saved':'Password changed.',
     'sync.autoPulled':'Pulled {n} complaints from the sheet into this device.',
+    'sync.liveNew':'{n} new complaint(s) from a colleague arrived — the list was updated automatically.',
+    'sync.liveTitle':'Live update — complaints logged by any employee appear automatically for the whole team within seconds.',
     'dash.localOnly':'Data lives in this browser only','dash.localOnlyHint':'Opening the CRM in another browser or device shows an empty list — enable Google Sheet sync so every device shares the same data.','dash.sheetOn':'Sheet sync is on','dash.sheetOnHint':'The sheet is the shared copy. Pull brings changes from other devices; the archive lives in the CRM-Archive tab.','dash.syncErr':'Sync failed',
     'archive.emptyAll':'The archive is empty — import the 2021–2025 files or pull the archive from the sheet.',
     'common.yes':'Yes','common.no':'No','common.none':'—','common.all':'All','common.today':'Today','common.saved':'Saved','common.error':'Something went wrong','common.loading':'Loading…','common.of':'of','common.confirmDelete':'The complaint will be moved to trash. Continue?','common.deleted':'Moved to trash','common.offline':'Offline','common.online':'Synced','common.unsynced':'{n} waiting to sync','common.synced':'Sheet in sync','common.noSheet':'Sheet not configured','common.invalidLogin':'Wrong username or password','common.noPerm':'You do not have permission for this action','common.optional':'optional','common.required':'required','common.select':'Select…','common.unknown':'Unknown','common.backupDone':'Backup downloaded','common.badFile':'Invalid file','common.canceled':'Cancelled','common.copy':'Copy','common.details':'Details','common.history':'History','common.noHistory':'No history','common.user':'User','common.role':'Role','common.saveFailed':'Could not save — check browser storage',
@@ -960,6 +964,7 @@ function clearSession() {
   state.session = null;
   try { sessionStorage.removeItem(LS.session); } catch (_) {}
   try { localStorage.removeItem(LS.session); } catch (_) {}
+  liveReset();
 }
 /* ============================ Data model ================================ */
 const FIELDS = ['ticket','startCall','secondCall','closingDate','branch','destination','mobileType','soldBy','customerName','contactNumber','description','finalConclusion','status','handledBy','issueCode','exception','exceptionEnd','amountRefund','refundReason','followUp','note'];
@@ -1531,6 +1536,7 @@ async function syncAllPending() {
 function updateSyncPill() {
   const pill = $('#syncPill');
   if (!pill) return;
+  pill.title = sheetConfigured() ? t('sync.liveTitle') : '';
   const pending = pendingSync();
   const txt = $('#syncTxt');
   if (!sheetConfigured()) { pill.className = 'sync-pill'; txt.textContent = t('sync.off'); return; }
@@ -3325,6 +3331,7 @@ async function pullFromSheet(silent) {
   state.settings.lastSyncError = '';
   const records = data.records || [];
   let added = 0, updated = 0;
+  const changed = [];
   for (const r of records) {
     const inc = issueFromSheetRow(r);
     if (!inc.ticket && !inc.customerName) continue;
@@ -3335,23 +3342,131 @@ async function pullFromSheet(silent) {
       if (b > a) {
         const seq = cur.seq, id = cur.id;
         Object.assign(cur, inc, { id, seq, synced: 1 });
-        updated++;
+        changed.push(cur); updated++;
       }
     } else {
       inc.seq = maxSeq() + 1;
       state.issues.push(inc);
-      added++;
+      changed.push(inc); added++;
     }
   }
   if (added || updated) {
     rebuildSearchIndex();
-    await idbPutMany('issues', state.issues);
+    await idbPutMany('issues', changed);
     await persistFallback();
     renderAll();
     if (state.view === 'settings') renderSettings();
   }
   return added + updated;
 }
+/* ===================== Live updates for every employee ================== */
+/* Saving pushes the complaint to CRM-Live (queueSync above). Other devices
+   must not wait for a manual refresh: while the app is open and visible they
+   check the tiny `rev` marker every 3 seconds and pull CRM-Live immediately
+   when it changes. Older Apps Script versions without `rev` still work by
+   polling `pull` every 8 seconds. */
+const LIVE_REV_MS = 3000, LIVE_FALLBACK_MS = 8000;
+let liveTimer = null, livePollBusy = false, liveRev = null, liveRevOk = true;
+let liveHasPulled = false, liveLastPoll = 0, liveFails = 0;
+
+function liveStop() {
+  if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+}
+function liveReset() {
+  liveStop();
+  livePollBusy = false; liveRev = null; liveRevOk = true;
+  liveHasPulled = false; liveLastPoll = 0; liveFails = 0;
+}
+function liveKick(ms) {
+  if (!state.session || !sheetConfigured() || !navigator.onLine) return;
+  if (document.visibilityState === 'hidden') return;
+  liveStop();
+  liveTimer = setTimeout(livePoll, ms == null ? 0 : ms);
+}
+function liveCanPoll() {
+  return !!(state.session && sheetConfigured() && navigator.onLine &&
+    document.visibilityState !== 'hidden' && !state.importRunning &&
+    !syncRunning && !syncAllRunning && !syncQueue.length);
+}
+function liveApiUrl(action) {
+  const base = cleanUrl(state.settings.sheetUrl);
+  return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + '&token=' + encodeURIComponent(cleanToken(state.settings.sheetToken));
+}
+async function liveReadRev() {
+  const res = await fetch(liveApiUrl('rev'), { cache: 'no-store' });
+  const txt = await res.text();
+  let data = null;
+  try { data = JSON.parse(txt); } catch (_) {}
+  if (!data) throw new Error(await diagnoseSheet({ http: res.status, data: null, txt }));
+  if (!data.ok) {
+    if (/unknown action/i.test(String(data.error || ''))) return null;
+    throw new Error(await diagnoseSheet({ http: res.status, data, txt }));
+  }
+  return data.rev == null ? null : String(data.rev); // null => older script (no rev action)
+}
+async function livePoll() {
+  liveTimer = null;
+  if (!state.session || !sheetConfigured()) return;
+  if (!navigator.onLine) { liveTimer = setTimeout(livePoll, 3000); return; }
+  if (!liveCanPoll()) { liveTimer = setTimeout(livePoll, 1000); return; }
+  if (livePollBusy) { liveTimer = setTimeout(livePoll, 500); return; }
+  livePollBusy = true;
+  let next = LIVE_REV_MS;
+  try {
+    let needPull = false, pendingRev = null;
+    if (liveRevOk) {
+      let rev;
+      try { rev = await liveReadRev(); }
+      catch (e) {
+        // Network hiccup or token error: keep the current rev and retry shortly.
+        liveFails++;
+        if (liveFails >= 2) { state.settings.lastSyncError = String(e.message || e); saveSettings(); }
+        liveLastPoll = Date.now();
+        next = 4000;
+        return;
+      }
+      if (rev === null) {
+        // Deployed Apps Script is older than v6 (no rev marker): periodic full pull.
+        liveRevOk = false;
+        needPull = true;
+        pendingRev = '';
+        next = LIVE_FALLBACK_MS;
+      } else if (liveRev === null || rev !== liveRev) {
+        needPull = true;
+        pendingRev = rev;
+      }
+    } else {
+      needPull = true;
+      next = LIVE_FALLBACK_MS;
+    }
+    if (needPull) {
+      const before = new Set(state.issues.map((i) => i.id));
+      const n = await pullFromSheet(true);
+      if (pendingRev !== null) liveRev = pendingRev;
+      if (n) {
+        const added = state.issues.filter((i) => !before.has(i.id)).length;
+        if (added > 0 && liveHasPulled) toast(t('sync.liveNew', { n: added }), 'ok');
+      }
+      liveHasPulled = true;
+    }
+    if (liveFails > 0) state.settings.lastSyncError = '';
+    liveFails = 0;
+    liveLastPoll = Date.now();
+  } catch (e) {
+    liveFails++;
+    if (liveFails >= 2) { state.settings.lastSyncError = String(e.message || e); saveSettings(); }
+  } finally {
+    livePollBusy = false;
+    if (state.session && sheetConfigured() && document.visibilityState !== 'hidden') {
+      liveTimer = setTimeout(livePoll, next);
+    }
+  }
+}
+function startLiveSync(delay) {
+  if (!state.session || !sheetConfigured() || !navigator.onLine) return;
+  liveKick(delay == null ? 1200 : delay);
+}
+
 async function pullNow() {
   readSheetFields();
   if (!sheetConfigured()) return toast(t('common.noSheet'), 'warn');
@@ -4062,18 +4177,38 @@ const APPS_SCRIPT_CODE = [
   "var USERS_SHEET_NAME = 'CRM-Users';",
   "var COLUMNS = [\"CRM ID\",\"Ticket\",\"Start Call\",\"2nd Call\",\"Closing Date\",\"Branch\",\"Complaints Destination\",\"Mobile Type\",\"Sold By\",\"Customer Name\",\"Contact Number\",\"Description\",\"Final Conclusion\",\"Status\",\"Handled by\",\"Issue code\",\"Exception\",\"Exception End Date\",\"Amount Refund\",\"Refund Reason\",\"Follow up\",\"Note\",\"Created By\",\"Created At\",\"Updated By\",\"Updated At\",\"Deleted\"];",
   "var USER_COLUMNS = [\"User ID\",\"Username\",\"Name\",\"Role\",\"Active\",\"Salt\",\"Hash\",\"Last Login\",\"Created At\",\"Updated At\"];",
+  "var LIVE_REV_KEY = \"crmh_live_rev\";",
+  "",
+  "/* A tiny change marker kept in Apps Script cache. Every write to CRM-Live",
+  "   bumps it; each employee's app checks this cheap key every few seconds and",
+  "   pulls the live tab only when it changed, so new complaints appear for",
+  "   everyone within seconds without re-reading the whole sheet constantly. */",
+  "function liveRev() {",
+  "  try {",
+  "    return CacheService.getScriptCache().get(LIVE_REV_KEY) || \"0\";",
+  "  } catch (err) {",
+  "    return \"0\";",
+  "  }",
+  "}",
+  "",
+  "function bumpLiveRev() {",
+  "  try {",
+  "    CacheService.getScriptCache().put(LIVE_REV_KEY, String(Date.now()) + \"-\" + Math.random().toString(36).slice(2, 8), 21600);",
+  "  } catch (err) {}",
+  "}",
   "",
   "function doGet(e) {",
   "  try {",
   "    var p = (e && e.parameter) || {};",
   "    if (TOKEN && String(p.token || \"\").trim() !== String(TOKEN).trim()) return json({ ok: false, error: \"invalid token\" });",
+  "    if (p.action === \"rev\") return json({ ok: true, v: 6, rev: liveRev() });",
   "    if (p.action === \"pull\") {",
   "      var ss = SpreadsheetApp.getActiveSpreadsheet();",
   "      var t = targetSheet(ss, p);",
   "      ensureHeader(t.sh);",
-  "      return json({ ok: true, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive });",
+  "      return json({ ok: true, v: 6, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });",
   "    }",
-  "    return json({ ok: true, msg: \"CRM Hammer endpoint ready\" });",
+  "    return json({ ok: true, v: 6, msg: \"CRM Hammer endpoint ready\" });",
   "  } catch (err) {",
   "    return json({ ok: false, error: String(err) });",
   "  }",
@@ -4092,7 +4227,7 @@ const APPS_SCRIPT_CODE = [
   "    if (action === \"users\") {",
   "      var ush = usersSheet(ss);",
   "      ensureUserHeader(ush);",
-  "      return json({ ok: true, v: 5, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
+  "      return json({ ok: true, v: 6, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
   "    }",
   "    if (action === \"saveUsers\") {",
   "      var lock = LockService.getScriptLock();",
@@ -4114,19 +4249,28 @@ const APPS_SCRIPT_CODE = [
   "      var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);",
   "      var ush2 = ss.getSheetByName(USERS_SHEET_NAME);",
   "      return json({",
-  "        ok: true, v: 5, sheet: ss.getName(), tab: sh.getName(),",
+  "        ok: true, v: 6, sheet: ss.getName(), tab: sh.getName(),",
   "        archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,",
   "        archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,",
   "        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,",
   "        usersTab: USERS_SHEET_NAME,",
-  "        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0",
+  "        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0,",
+  "        rev: liveRev()",
   "      });",
   "    }",
-  "    if (action === \"upsert\") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }",
-  "    if (action === \"bulk\") {",
-  "      var recs = body.records || [];",
-  "      var nBulk = upsertMany(sh, recs, !t.archive);",
-  "      return json({ ok: true, rows: nBulk, tab: sh.getName() });",
+  "    if (action === \"upsert\" || action === \"bulk\") {",
+  "      var lock2 = LockService.getScriptLock();",
+  "      lock2.waitLock(25000);",
+  "      try {",
+  "        var recs = action === \"upsert\" ? [body.record] : (body.records || []);",
+  "        var nWrite = upsertMany(sh, recs, !t.archive);",
+  "        /* Only live CRM writes bump the marker; archive uploads do not need to",
+  "           trigger every employee's live view to re-read CRM-Live. */",
+  "        if (!t.archive) bumpLiveRev();",
+  "        return json({ ok: true, rows: action === \"upsert\" ? 1 : nWrite, tab: sh.getName() });",
+  "      } finally {",
+  "        lock2.releaseLock();",
+  "      }",
   "    }",
   "    return json({ ok: false, error: \"unknown action\" });",
   "  } catch (err) {",
@@ -4380,6 +4524,7 @@ function showApp() {
   $('#appView').classList.remove('hidden');
   renderAll();
   navigate(state.view || 'dashboard');
+  startLiveSync(1200);
 }
 
 async function doLogin(e) {
@@ -4624,8 +4769,15 @@ function wireEvents() {
     if (el && el.tagName === 'INPUT' && (el.type === 'date' || el.type === 'month')) openPicker(el);
   });
 
-  window.addEventListener('online', updateSyncPill);
-  window.addEventListener('offline', updateSyncPill);
+  window.addEventListener('online', () => { updateSyncPill(); if (state.session) liveKick(80); });
+  window.addEventListener('offline', () => { updateSyncPill(); liveStop(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { if (state.session) liveKick(120); }
+    else liveStop();
+  });
+  window.addEventListener('focus', () => {
+    if (state.session && Date.now() - liveLastPoll > 2000) liveKick(80);
+  });
   document.addEventListener('dragover', (e) => { if (state.view === 'import') e.preventDefault(); });
 }
 

@@ -12,18 +12,38 @@ var ARCHIVE_SHEET_NAME = 'CRM-Archive';
 var USERS_SHEET_NAME = 'CRM-Users';
 var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
+var LIVE_REV_KEY = "crmh_live_rev";
+
+/* A tiny change marker kept in Apps Script cache. Every write to CRM-Live
+   bumps it; each employee's app checks this cheap key every few seconds and
+   pulls the live tab only when it changed, so new complaints appear for
+   everyone within seconds without re-reading the whole sheet constantly. */
+function liveRev() {
+  try {
+    return CacheService.getScriptCache().get(LIVE_REV_KEY) || "0";
+  } catch (err) {
+    return "0";
+  }
+}
+
+function bumpLiveRev() {
+  try {
+    CacheService.getScriptCache().put(LIVE_REV_KEY, String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), 21600);
+  } catch (err) {}
+}
 
 function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
+    if (p.action === "rev") return json({ ok: true, v: 6, rev: liveRev() });
     if (p.action === "pull") {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var t = targetSheet(ss, p);
       ensureHeader(t.sh);
-      return json({ ok: true, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive });
+      return json({ ok: true, v: 6, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
     }
-    return json({ ok: true, msg: "CRM Hammer endpoint ready" });
+    return json({ ok: true, v: 6, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -42,7 +62,7 @@ function doPost(e) {
     if (action === "users") {
       var ush = usersSheet(ss);
       ensureUserHeader(ush);
-      return json({ ok: true, v: 5, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+      return json({ ok: true, v: 6, tab: USERS_SHEET_NAME, users: readUsers(ush) });
     }
     if (action === "saveUsers") {
       var lock = LockService.getScriptLock();
@@ -64,19 +84,28 @@ function doPost(e) {
       var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);
       var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
       return json({
-        ok: true, v: 5, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: 6, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
         rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
         usersTab: USERS_SHEET_NAME,
-        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0
+        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0,
+        rev: liveRev()
       });
     }
-    if (action === "upsert") { upsertMany(sh, [body.record], !t.archive); return json({ ok: true, rows: 1, tab: sh.getName() }); }
-    if (action === "bulk") {
-      var recs = body.records || [];
-      var nBulk = upsertMany(sh, recs, !t.archive);
-      return json({ ok: true, rows: nBulk, tab: sh.getName() });
+    if (action === "upsert" || action === "bulk") {
+      var lock2 = LockService.getScriptLock();
+      lock2.waitLock(25000);
+      try {
+        var recs = action === "upsert" ? [body.record] : (body.records || []);
+        var nWrite = upsertMany(sh, recs, !t.archive);
+        /* Only live CRM writes bump the marker; archive uploads do not need to
+           trigger every employee's live view to re-read CRM-Live. */
+        if (!t.archive) bumpLiveRev();
+        return json({ ok: true, rows: action === "upsert" ? 1 : nWrite, tab: sh.getName() });
+      } finally {
+        lock2.releaseLock();
+      }
     }
     return json({ ok: false, error: "unknown action" });
   } catch (err) {
