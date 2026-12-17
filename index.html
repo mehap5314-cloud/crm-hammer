@@ -482,7 +482,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -505,8 +505,8 @@ const STATUSES = ['Pending','Pending 48H','Escalated','Closed'];
 const SHEET_COLS = ['CRM ID','Ticket','Start Call','2nd Call','Closing Date','Branch','Complaints Destination','Mobile Type','Sold By','Customer Name','Contact Number','Description','Final Conclusion','Status','Handled by','Issue code','Exception','Exception End Date','Amount Refund','Refund Reason','Follow up','Note','Created By','Created At','Updated By','Updated At','Deleted'];
 
 const ROLES = {
-  admin:   { ar:'مدير النظام', en:'Admin',   perms:['create','edit','delete','restore','purge','import','export','users','settings','audit'] },
-  manager: { ar:'مدير',        en:'Manager', perms:['create','edit','delete','restore','import','export','audit'] },
+  admin:   { ar:'مدير النظام', en:'Admin',   perms:['dashboard','create','edit','delete','restore','purge','import','export','users','settings','audit'] },
+  manager: { ar:'مدير',        en:'Manager', perms:['dashboard','create','edit','delete','restore','import','export','audit'] },
   agent:   { ar:'موظف',        en:'Agent',   perms:['create','edit','export'] }
 };
 
@@ -540,6 +540,9 @@ const DICT = {
     'sync.autoPulled':'تم سحب {n} شكوى من الشيت إلى هذا الجهاز.',
     'sync.liveNew':'ظهرت {n} شكوى جديدة من زميل — تم تحديث القائمة تلقائياً.',
     'sync.liveTitle':'تحديث مباشر — أي شكوى يسجّلها موظف تظهر تلقائياً لباقي الموظفين خلال ثوانٍ.',
+    'sync.needDeleteScript':'تم تعليم الشكوى كمحذوفة في الشيت، لكن حذف الصف نفسه من الشيت يحتاج تحديث Apps Script (v7). الصق Code.gs الجديد ثم Deploy ← Manage deployments ← Version: New version ← Deploy.',
+    'dash.month':'فلتر الشهر','dash.allMonths':'كل الشهور','dash.monthReport':'تقرير شهر {m} — كل الأرقام والتحليلات تحت للشهر المحدد فقط.','dash.exportMonth':'تصدير الشهر',
+    'dash.empTitle':'تحليل الموظفين','dash.empSub':'عدد الشكاوى لكل موظف مع المغلقة ولسه المفتوحة — يتبع فلتر الشهر المحدد.','dash.empByCreated':'حسب من سجّل الشكوى','dash.empByHandled':'حسب المسؤول عن المعالجة','dash.empName':'الموظف','dash.empTotal':'عدد الشكاوى','dash.empClosed':'المغلقة','dash.empOpen':'لسه مفتوحة','dash.empRate':'نسبة الإغلاق','dash.empUnknown':'غير محدد','dash.empEmpty':'لا توجد شكاوى في الفترة المحددة.','dash.empTotalRow':'الإجمالي',
     'dash.localOnly':'البيانات على هذا المتصفح فقط','dash.localOnlyHint':'لو فتحت النظام من جهاز أو متصفح تاني هتلاقيه فاضي — فعّل مزامنة Google Sheet عشان البيانات تكون مشتركة بين كل الأجهزة.','dash.sheetOn':'المزامنة مفعّلة','dash.sheetOnHint':'الشيت هو النسخة المشتركة بين الأجهزة. «سحب» بيجيب تعديلات الأجهزة التانية، والأرشيف في تاب CRM-Archive.','dash.syncErr':'تعذّرت المزامنة',
     'archive.emptyAll':'الأرشيف فاضي — استورد ملفات 2021–2025 أو اسحب الأرشيف من الشيت.',
     'common.yes':'نعم','common.no':'لا','common.none':'—','common.all':'الكل','common.today':'اليوم','common.saved':'تم الحفظ','common.error':'حدث خطأ','common.loading':'جارٍ التحميل…','common.of':'من','common.confirmDelete':'سيتم نقل الشكوى إلى المحذوفات. متابعة؟','common.deleted':'تم النقل إلى المحذوفات','common.offline':'غير متصل','common.online':'متزامن','common.unsynced':'{n} بانتظار المزامنة','common.synced':'الشيت متزامن','common.noSheet':'الشيت غير مفعّل','common.invalidLogin':'اسم المستخدم أو كلمة المرور غير صحيحة','common.noPerm':'ليس لديك صلاحية لهذا الإجراء','common.optional':'اختياري','common.required':'مطلوب','common.select':'اختر…','common.unknown':'غير معروف','common.backupDone':'تم تنزيل النسخة الاحتياطية','common.badFile':'ملف غير صالح','common.canceled':'تم الإلغاء','common.copy':'نسخ','common.details':'التفاصيل','common.history':'سجل التغييرات','common.noHistory':'لا يوجد سجل','common.user':'المستخدم','common.role':'الصلاحية','common.saveFailed':'تعذّر الحفظ — تحقق من مساحة المتصفح',
@@ -573,6 +576,9 @@ const DICT = {
     'sync.autoPulled':'Pulled {n} complaints from the sheet into this device.',
     'sync.liveNew':'{n} new complaint(s) from a colleague arrived — the list was updated automatically.',
     'sync.liveTitle':'Live update — complaints logged by any employee appear automatically for the whole team within seconds.',
+    'sync.needDeleteScript':'The complaint is marked deleted in the sheet, but removing its row needs Apps Script v7. Paste the new Code.gs, then Deploy > Manage deployments > Version: New version > Deploy.',
+    'dash.month':'Month filter','dash.allMonths':'All months','dash.monthReport':'Monthly report for {m} — all numbers and analysis below cover only this month.','dash.exportMonth':'Export month',
+    'dash.empTitle':'Employee analysis','dash.empSub':'Complaint counts per employee with closed and still-open — follows the selected month.','dash.empByCreated':'By creator','dash.empByHandled':'By handler','dash.empName':'Employee','dash.empTotal':'Total complaints','dash.empClosed':'Closed','dash.empOpen':'Still open','dash.empRate':'Close rate','dash.empUnknown':'Unassigned','dash.empEmpty':'No complaints in the selected period.','dash.empTotalRow':'Total',
     'dash.localOnly':'Data lives in this browser only','dash.localOnlyHint':'Opening the CRM in another browser or device shows an empty list — enable Google Sheet sync so every device shares the same data.','dash.sheetOn':'Sheet sync is on','dash.sheetOnHint':'The sheet is the shared copy. Pull brings changes from other devices; the archive lives in the CRM-Archive tab.','dash.syncErr':'Sync failed',
     'archive.emptyAll':'The archive is empty — import the 2021–2025 files or pull the archive from the sheet.',
     'common.yes':'Yes','common.no':'No','common.none':'—','common.all':'All','common.today':'Today','common.saved':'Saved','common.error':'Something went wrong','common.loading':'Loading…','common.of':'of','common.confirmDelete':'The complaint will be moved to trash. Continue?','common.deleted':'Moved to trash','common.offline':'Offline','common.online':'Synced','common.unsynced':'{n} waiting to sync','common.synced':'Sheet in sync','common.noSheet':'Sheet not configured','common.invalidLogin':'Wrong username or password','common.noPerm':'You do not have permission for this action','common.optional':'optional','common.required':'required','common.select':'Select…','common.unknown':'Unknown','common.backupDone':'Backup downloaded','common.badFile':'Invalid file','common.canceled':'Cancelled','common.copy':'Copy','common.details':'Details','common.history':'History','common.noHistory':'No history','common.user':'User','common.role':'Role','common.saveFailed':'Could not save — check browser storage',
@@ -600,6 +606,8 @@ const state = {
   issues: [],
   history: [],
   view: 'dashboard',
+  dashMonth: '',
+  empBasis: 'createdBy',
   page: 1,
   pageSize: 50,
   sort: 'seq_desc',
@@ -629,6 +637,25 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 const nowISO = () => new Date().toISOString();
 const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/* Sheet dates can arrive as ISO strings, "YYYY-MM-DD HH:mm:ss" or dates
+   without milliseconds. Compare them as real timestamps, not as text, so
+   same-day edits and deletes still win over an older local copy. */
+function tsValue(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return 0;
+  const t = Date.parse(s);
+  if (!isNaN(t)) return t;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+  const d = Date.parse(s + 'T00:00:00Z');
+  return isNaN(d) ? 0 : d;
+}
+function remoteTimeNewer(remote, local) {
+  const a = tsValue(remote), b = tsValue(local);
+  if (a || b) return a > b;
+  return String(remote || '') > String(local || '');
+}
 
 function norm(s) {
   return String(s == null ? '' : s)
@@ -913,7 +940,7 @@ function lsSet(key, val) {
 }
 
 function loadSettings() {
-  state.settings = Object.assign({ lang: 'ar', theme: 'light', pageSize: 50, sheetUrl: '', sheetToken: '', autoSync: true }, lsGet(LS.settings, {}));
+  state.settings = Object.assign({ lang: 'ar', theme: 'light', pageSize: 50, sheetUrl: '', sheetToken: '', autoSync: true, sheetScriptV: 0, deleteUpgradeNeeded: false }, lsGet(LS.settings, {}));
   state.lang = state.settings.lang === 'en' ? 'en' : 'ar';
   state.theme = state.settings.theme === 'dark' ? 'dark' : 'light';
   state.pageSize = Number(state.settings.pageSize) || 50;
@@ -976,7 +1003,8 @@ function blankIssue() {
     description: '', finalConclusion: '', status: 'Pending', handledBy: '', issueCode: '',
     exception: false, exceptionEnd: '', amountRefund: '', refundReason: '', followUp: '', note: '',
     createdAt: nowISO(), createdBy: '', updatedAt: '', updatedBy: '',
-    deleted: 0, deletedAt: '', deletedBy: '', source: 'manual', synced: 0
+    deleted: 0, deletedAt: '', deletedBy: '', source: 'manual', synced: 0,
+    sheetDeleted: 0, deleteFallback: 0
   };
 }
 
@@ -1002,8 +1030,8 @@ function sheetRow(i) {
   };
 }
 
-function stats() {
-  const a = state.issues.filter((i) => !i.deleted);
+function stats(list) {
+  const a = (list || state.issues).filter((i) => !i.deleted);
   const c = (fn) => a.filter(fn).length;
   return {
     total: a.length,
@@ -1096,7 +1124,10 @@ async function saveIssue(issue, isNew) {
 async function softDelete(id) {
   const i = state.issues.find((x) => x.id === id);
   if (!i) return;
-  i.deleted = 1; i.deletedAt = nowISO(); i.deletedBy = (currentUser() || {}).name || ''; i.synced = 0;
+  const at = nowISO();
+  i.deleted = 1; i.deletedAt = at; i.deletedBy = (currentUser() || {}).name || '';
+  i.updatedAt = at; i.updatedBy = i.deletedBy; i.synced = 0;
+  i.sheetDeleted = 0; i.deleteFallback = 0; delete i._restore;
   await idbPut('issues', i); await persistFallback();
   await addHistory({ issueId: i.id, ticket: i.ticket, code: 'deleted', details: '' });
   renderAll(); queueSync(i);
@@ -1105,7 +1136,10 @@ async function softDelete(id) {
 async function restoreIssue(id) {
   const i = state.issues.find((x) => x.id === id);
   if (!i) return;
-  i.deleted = 0; i.deletedAt = ''; i.deletedBy = ''; i.synced = 0;
+  const at = nowISO();
+  i.deleted = 0; i.deletedAt = ''; i.deletedBy = '';
+  i.updatedAt = at; i.updatedBy = (currentUser() || {}).name || 'System';
+  i.synced = 0; i.sheetDeleted = 0; i.deleteFallback = 0; i._restore = 1;
   await idbPut('issues', i); await persistFallback();
   await addHistory({ issueId: i.id, ticket: i.ticket, code: 'restored', details: '' });
   renderAll(); queueSync(i);
@@ -1114,6 +1148,15 @@ async function restoreIssue(id) {
 async function purgeIssue(id) {
   const i = state.issues.find((x) => x.id === id);
   if (!i) return;
+  if (sheetConfigured() && state.settings.autoSync && !i.sheetDeleted) {
+    if (!navigator.onLine) return toast(t('common.offline'), 'warn');
+    try {
+      const r = await deleteIssuesOnSheet([i]);
+      if (r && r.fallback) return toast(t('sync.needDeleteScript'), 'warn');
+    } catch (e) {
+      return toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+    }
+  }
   state.issues = state.issues.filter((x) => x.id !== i.id);
   state.history = state.history.filter((h) => h.issueId !== i.id);
   await idbDel('issues', i.id);
@@ -1232,7 +1275,7 @@ async function copySyncLink() {
     window.prompt(t('settings.linkCopyMan'), link);
   }
 }
-function pendingSync() { return state.issues.filter((i) => !i.synced).length; }
+function pendingSync() { return state.issues.filter((i) => !i.synced || (i.deleted && !i.sheetDeleted && !i.deleteFallback)).length; }
 
 async function sheetPost(payload) {
   const url = cleanUrl(state.settings.sheetUrl);
@@ -1457,72 +1500,166 @@ function queueSync(issue) {
   if (!syncQueue.some((q) => q.id === issue.id)) syncQueue.push(issue);
   runSyncQueue();
 }
+/* Hard delete: Apps Script v7 removes the rows from the live sheet and writes
+   tombstones to CRM-Deleted so the next pull removes them on every device.
+   Older scripts (v6) fall back to Deleted=TRUE + updatedAt so employees still
+   stop seeing the complaint; the row itself is removed after the v7 upgrade. */
+async function deleteIssuesOnSheet(list) {
+  const items = (list || []).filter(Boolean);
+  if (!items.length) return { ok: true, n: 0, fallback: false };
+  const by = (currentUser() || {}).name || 'System';
+  const r = await sheetPost({ action: 'delete', records: items.map((i) => ({ id: i.id, ticket: i.ticket || '' })), by });
+  if (r.data && r.data.ok) {
+    for (const i of items) {
+      i.deleted = 1; i.synced = 1; i.sheetDeleted = 1; i.deleteFallback = 0; delete i._restore;
+    }
+    await idbPutMany('issues', items);
+    state.settings.lastSyncError = '';
+    state.settings.deleteUpgradeNeeded = false;
+    saveSettings();
+    return { ok: true, n: Number(r.data.deleted) || items.length, fallback: false };
+  }
+  if (r.data && /unknown action/i.test(String(r.data.error || ''))) {
+    const at = nowISO();
+    const recs = items.map((i) => sheetRow(Object.assign({}, i, {
+      deleted: 1, deletedAt: i.deletedAt || at, deletedBy: i.deletedBy || by, updatedAt: at, updatedBy: by
+    })));
+    const rr = await sheetPost({ action: 'bulk', records: recs });
+    if (rr.data && rr.data.ok) {
+      for (const i of items) {
+        i.deleted = 1; i.deletedAt = i.deletedAt || at; i.deletedBy = i.deletedBy || by;
+        i.updatedAt = at; i.updatedBy = by; i.synced = 1; i.sheetDeleted = 0; i.deleteFallback = 1; delete i._restore;
+      }
+      await idbPutMany('issues', items);
+      state.settings.deleteUpgradeNeeded = true;
+      saveSettings();
+      return { ok: true, n: items.length, fallback: true };
+    }
+    throw new Error((rr.data && rr.data.error) || ('HTTP ' + rr.http));
+  }
+  throw new Error(r.data && r.data.error ? await diagnoseSheet(r) : ('HTTP ' + r.http));
+}
+async function restoreOnSheet(issue) {
+  if (!issue) return;
+  const by = (currentUser() || {}).name || 'System';
+  issue.updatedAt = issue.updatedAt || nowISO();
+  issue.updatedBy = issue.updatedBy || by;
+  const done = async () => {
+    issue.deleted = 0; issue.deletedAt = ''; issue.deletedBy = '';
+    issue.sheetDeleted = 0; issue.deleteFallback = 0; issue.synced = 1; delete issue._restore;
+    await idbPut('issues', issue);
+  };
+  const r = await sheetPost({ action: 'restore', record: sheetRow(issue) });
+  if (r.data && r.data.ok) { await done(); return; }
+  if (r.data && /unknown action/i.test(String(r.data.error || ''))) {
+    const rr = await sheetPost({ action: 'upsert', record: sheetRow(issue) });
+    if (rr.data && rr.data.ok) { await done(); return; }
+    throw new Error((rr.data && rr.data.error) || ('HTTP ' + rr.http));
+  }
+  throw new Error(r.data && r.data.error ? await diagnoseSheet(r) : ('HTTP ' + r.http));
+}
+async function syncIssueAction(issue) {
+  const cur = state.issues.find((x) => x.id === issue.id) || issue;
+  if (cur.deleted) return deleteIssuesOnSheet([cur]);
+  if (cur._restore) { await restoreOnSheet(cur); return { ok: true, n: 1, fallback: false }; }
+  const r = await sheetPost({ action: 'upsert', record: sheetRow(cur) });
+  if (r.data && r.data.ok) {
+    cur.synced = 1;
+    await idbPut('issues', cur);
+    return { ok: true, n: 1, fallback: false };
+  }
+  throw new Error(r.data && r.data.error ? await diagnoseSheet(r) : ('HTTP ' + r.http));
+}
 async function runSyncQueue() {
   if (syncRunning || !syncQueue.length) return;
   syncRunning = true;
   updateSyncPill();
+  let fallbackUsed = false;
   while (syncQueue.length) {
     const issue = syncQueue.shift();
     try {
-      const r = await sheetPost({ action: 'upsert', record: sheetRow(issue) });
-      if (r.data && r.data.ok) {
-        const cur = state.issues.find((x) => x.id === issue.id);
-        if (cur) { cur.synced = 1; await idbPut('issues', cur); }
-      } else {
-        throw new Error((r.data && r.data.error) || ('HTTP ' + r.http));
-      }
+      const r = await syncIssueAction(issue);
+      if (r && r.fallback) fallbackUsed = true;
     } catch (e) {
       state.settings.lastSyncError = String(e.message || e);
+      saveSettings();
       syncQueue = [];
       break;
     }
   }
   syncRunning = false;
   updateSyncPill();
+  if (fallbackUsed) toast(t('sync.needDeleteScript'), 'warn');
+  if (state.view === 'trash' || state.view === 'dashboard' || state.view === 'complaints' || state.view === 'archive') renderAll();
 }
 async function syncAllPending() {
   if (!sheetConfigured()) { toast(t('common.noSheet'), 'warn'); return 0; }
   if (syncAllRunning) return 0;
-  const list = state.issues.filter((i) => !i.synced);
+  const list = state.issues.filter((i) => !i.synced || (i.deleted && !i.sheetDeleted && !i.deleteFallback));
   if (!list.length) { toast(t('common.synced'), 'ok'); return 0; }
-  // A big pending list needs the batch-capable Apps Script (ping v:3). This
-  // prevents the old per-record script from timing out on a 16k import.
-  let CHUNK = 40;
-  if (list.length > 60) {
-    let ping = null;
-    try { ping = await sheetPost({ action: 'ping' }); }
-    catch (e) {
-      state.settings.lastSyncError = String(e.message || e);
-      toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
-      return 0;
-    }
-    const v = ping && ping.data && Number(ping.data.v);
-    if (!v || v < 3) {
-      const msg = t('settings.needBulk', { n: list.length });
-      state.settings.lastSyncError = msg;
-      toast(msg, 'err');
-      return 0;
-    }
-    CHUNK = 300;
-  }
+  const del = list.filter((i) => i.deleted);
+  const rest = list.filter((i) => !i.deleted && i._restore);
+  const up = list.filter((i) => !i.deleted && !i._restore);
   let done = 0;
   syncAllRunning = true;
   try {
-    for (let k = 0; k < list.length; k += CHUNK) {
-      const chunk = list.slice(k, k + CHUNK);
+    if (del.length) {
       try {
-        const r = await sheetPost({ action: 'bulk', records: chunk.map(sheetRow) });
-        if (!r.data || !r.data.ok) throw new Error((r.data && r.data.error) || ('HTTP ' + r.http));
-        state.settings.lastSyncError = '';
-        for (const i of chunk) i.synced = 1;
-        await idbPutMany('issues', chunk);
-        done += chunk.length;
+        const r = await deleteIssuesOnSheet(del);
+        done += del.length;
+        if (r && r.fallback) toast(t('sync.needDeleteScript'), 'warn');
         updateSyncPill();
-        await new Promise((res) => setTimeout(res, 0));
       } catch (e) {
         state.settings.lastSyncError = String(e.message || e);
         toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+        return done;
+      }
+    }
+    for (const i of rest) {
+      try { await restoreOnSheet(i); done++; updateSyncPill(); }
+      catch (e) {
+        state.settings.lastSyncError = String(e.message || e);
+        toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
         break;
+      }
+    }
+    if (up.length) {
+      // A big pending list needs the batch-capable Apps Script (ping v:3). This
+      // prevents the old per-record script from timing out on a 16k import.
+      let CHUNK = 40;
+      if (up.length > 60) {
+        let ping = null;
+        try { ping = await sheetPost({ action: 'ping' }); }
+        catch (e) {
+          state.settings.lastSyncError = String(e.message || e);
+          toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+          return done;
+        }
+        const v = ping && ping.data && Number(ping.data.v);
+        if (!v || v < 3) {
+          const msg = t('settings.needBulk', { n: up.length });
+          state.settings.lastSyncError = msg;
+          toast(msg, 'err');
+          return done;
+        }
+        CHUNK = 300;
+      }
+      for (let k = 0; k < up.length; k += CHUNK) {
+        const chunk = up.slice(k, k + CHUNK);
+        try {
+          const r = await sheetPost({ action: 'bulk', records: chunk.map(sheetRow) });
+          if (!r.data || !r.data.ok) throw new Error((r.data && r.data.error) || ('HTTP ' + r.http));
+          state.settings.lastSyncError = '';
+          for (const i of chunk) i.synced = 1;
+          await idbPutMany('issues', chunk);
+          done += chunk.length;
+          updateSyncPill();
+          await new Promise((res) => setTimeout(res, 0));
+        } catch (e) {
+          state.settings.lastSyncError = String(e.message || e);
+          toast(t('settings.sheetFail', { e: String(e.message || e).slice(0, 90) }), 'err');
+          break;
+        }
       }
     }
   } finally {
@@ -1532,6 +1669,72 @@ async function syncAllPending() {
     if (done) toast(t('settings.synced', { n: done }), 'ok');
   }
   return done;
+}
+/* If a deletion was made while Apps Script was still v6, retry it as a real
+   row delete once v7 is deployed. Runs once after boot / after switching. */
+async function retryFallbackDeletes() {
+  if (!sheetConfigured() || !state.settings.autoSync || !navigator.onLine || !can('delete')) return 0;
+  const list = state.issues.filter((i) => i.deleted && !i.sheetDeleted && i.deleteFallback);
+  if (!list.length) return 0;
+  try {
+    const p = await sheetPost({ action: 'ping' });
+    if (!(p.data && p.data.ok)) return 0;
+    const v = Number(p.data.v) || 0;
+    state.settings.sheetScriptV = v;
+    saveSettings();
+    if (v < 7) return 0;
+    const r = await deleteIssuesOnSheet(list);
+    if (r && !r.fallback) {
+      for (const i of list) delete i.deleteFallback;
+      state.settings.deleteUpgradeNeeded = false;
+      await idbPutMany('issues', list);
+      saveSettings();
+      renderAll();
+      return list.length;
+    }
+  } catch (_) {}
+  return 0;
+}
+/* Old versions left deleted rows in CRM-Live with Deleted=TRUE. With v7 the
+   same records are physically removed from the sheet after a pull. */
+async function cleanupSoftDeleted() {
+  if (!sheetConfigured() || !state.settings.autoSync || !navigator.onLine || !can('delete')) return 0;
+  if (Number(state.settings.sheetScriptV) < 7) return 0;
+  if (syncRunning || syncAllRunning) return 0;
+  const list = state.issues.filter((i) => i.deleted && !i.sheetDeleted && !i.deleteFallback && i.synced);
+  if (!list.length) return 0;
+  try {
+    const r = await deleteIssuesOnSheet(list);
+    return r && !r.fallback ? list.length : 0;
+  } catch (_) { return 0; }
+}
+function needsFallbackCleanup() {
+  if (!can('delete')) return false;
+  return state.issues.some((i) => i.deleted && !i.sheetDeleted && (i.deleteFallback || i.synced));
+}
+let cleanupTimer = null, cleanupRunning = false;
+/* Runs after boot, after a pull reveals v7, and after manual sync. Deletes
+   rows left in CRM-Live by older versions (Deleted=TRUE) and retries fallback
+   deletes made while the deployed script was still v6. */
+function scheduleFallbackCleanup(ms) {
+  if (cleanupTimer || cleanupRunning) return;
+  if (!state.session || !sheetConfigured() || !navigator.onLine || !needsFallbackCleanup()) return;
+  cleanupTimer = setTimeout(async () => {
+    cleanupTimer = null;
+    if (!state.session || !sheetConfigured() || !navigator.onLine || !needsFallbackCleanup()) return;
+    if (syncRunning || syncAllRunning) { scheduleFallbackCleanup(1500); return; }
+    cleanupRunning = true;
+    let done = 0;
+    try {
+      done += await retryFallbackDeletes();
+      done += await cleanupSoftDeleted();
+    } catch (_) {}
+    cleanupRunning = false;
+    if (done) renderAll();
+    if (needsFallbackCleanup() && Number(state.settings.sheetScriptV) >= 7 && navigator.onLine) {
+      scheduleFallbackCleanup(20000);
+    }
+  }, ms == null ? 1200 : ms);
 }
 function updateSyncPill() {
   const pill = $('#syncPill');
@@ -1547,10 +1750,11 @@ function updateSyncPill() {
 
 /* ============================ Navigation ================================ */
 function navigate(view) {
-  if (['users', 'settings'].indexOf(view) >= 0 && !can(view)) view = 'dashboard';
-  if (view === 'trash' && !can('restore')) view = 'dashboard';
-  if (view === 'import' && !can('import')) view = 'dashboard';
-  if (view === 'audit' && !can('audit')) view = 'dashboard';
+  if (view === 'dashboard' && !can('dashboard')) view = 'complaints';
+  if (['users', 'settings'].indexOf(view) >= 0 && !can(view)) view = 'complaints';
+  if (view === 'trash' && !can('restore')) view = 'complaints';
+  if (view === 'import' && !can('import')) view = 'complaints';
+  if (view === 'audit' && !can('audit')) view = 'complaints';
   state.view = view;
   $$('#mainTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
   $$('.view').forEach((v) => v.classList.add('hidden'));
@@ -1576,10 +1780,18 @@ function renderAll() {
   $('#langBtnTxt').textContent = state.lang === 'ar' ? 'EN' : 'ع';
   $$('#mainTabs .tab[data-admin]').forEach((b) => b.classList.toggle('hidden', !can(b.dataset.nav)));
   $$('#mainTabs .tab').forEach((b) => {
+    if (b.dataset.nav === 'dashboard') b.classList.toggle('hidden', !can('dashboard'));
     if (b.dataset.nav === 'import' && !can('import')) b.classList.add('hidden');
     if (b.dataset.nav === 'trash' && !can('restore')) b.classList.add('hidden');
     if (b.dataset.nav === 'audit' && !can('audit')) b.classList.add('hidden');
   });
+  /* Employees (agent role) never see or land on the dashboard. */
+  if (state.view === 'dashboard' && !can('dashboard')) {
+    state.view = 'complaints';
+    $$('#mainTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === 'complaints'));
+    $$('.view').forEach((v) => v.classList.add('hidden'));
+    const cv = $('#view-complaints'); if (cv) cv.classList.remove('hidden');
+  }
   updateSyncPill();
   if (state.view === 'dashboard') renderDashboard();
   if (state.view === 'complaints') renderComplaints();
@@ -1602,33 +1814,145 @@ function barList(data, color) {
   )).join('') || '<div class="empty small">—</div>';
 }
 
+function issueMonth(i) {
+  const raw = String((i && (i.startCall || i.createdAt)) || '').trim();
+  const m = raw.match(/^(\d{4})-(\d{2})/);
+  return m ? m[1] + '-' + m[2] : '';
+}
+function monthKeyOfDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function monthLabel(month) {
+  const m = String(month || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return '';
+  try {
+    return new Date(Number(m[1]), Number(m[2]) - 1, 1)
+      .toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+  } catch (_) { return month; }
+}
+function monthRange(month) {
+  const m = String(month || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return { from: '', to: '' };
+  const last = new Date(Number(m[1]), Number(m[2]), 0).getDate();
+  return { from: m[1] + '-' + m[2] + '-01', to: m[1] + '-' + m[2] + '-' + String(last).padStart(2, '0') };
+}
+function dashboardIssues() {
+  const active = state.issues.filter((i) => !i.deleted);
+  if (!state.dashMonth) return active;
+  return active.filter((i) => issueMonth(i) === state.dashMonth);
+}
+function dashboardMonths() {
+  const set = new Set([monthKeyOfDate(new Date())]);
+  if (state.dashMonth) set.add(state.dashMonth);
+  for (const i of state.issues) {
+    if (i.deleted) continue;
+    const k = issueMonth(i);
+    if (k) set.add(k);
+  }
+  return Array.from(set).sort().reverse();
+}
+function setDashMonth(v) {
+  state.dashMonth = /^\d{4}-\d{2}$/.test(String(v || '')) ? v : '';
+  renderDashboard();
+}
+function setEmpBasis(v) {
+  state.empBasis = v === 'handledBy' ? 'handledBy' : 'createdBy';
+  renderDashboard();
+}
 function monthTrend() {
   const out = [];
-  const now = new Date();
+  let ref = new Date();
+  if (state.dashMonth) {
+    const m = state.dashMonth.match(/^(\d{4})-(\d{2})$/);
+    if (m) ref = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+  }
   for (let k = 5; k >= 0; k--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const n = state.issues.filter((i) => !i.deleted && String(i.createdAt || '').slice(0, 7) === key).length;
+    const d = new Date(ref.getFullYear(), ref.getMonth() - k, 1);
+    const key = monthKeyOfDate(d);
+    const n = state.issues.filter((i) => !i.deleted && issueMonth(i) === key).length;
     out.push({ key, label: d.toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' }), value: n });
   }
   return out;
 }
 
+function employeeAnalysis(active) {
+  const basis = state.empBasis === 'handledBy' ? 'handledBy' : 'createdBy';
+  const unknown = t('dash.empUnknown');
+  const map = new Map();
+  const rowFor = (name) => {
+    const key = name || unknown;
+    if (!map.has(key)) map.set(key, { name: key, total: 0, closed: 0, open: 0 });
+    return map.get(key);
+  };
+  if (active.length) {
+    state.users.filter((u) => u.active).forEach((u) => rowFor(String(u.name || u.username || '').trim()));
+    for (const i of active) {
+      const r = rowFor(String(i[basis] || '').trim());
+      r.total++;
+      if (i.status === 'Closed') r.closed++; else r.open++;
+    }
+  }
+  const rows = Array.from(map.values()).sort((a, b) => {
+    if ((a.name === unknown) !== (b.name === unknown)) return a.name === unknown ? 1 : -1;
+    if (b.total !== a.total) return b.total - a.total;
+    return String(a.name).localeCompare(String(b.name), state.lang === 'ar' ? 'ar' : 'en');
+  });
+  const total = rows.reduce((a, r) => a + r.total, 0);
+  const closed = rows.reduce((a, r) => a + r.closed, 0);
+  const open = total - closed;
+  const rate = (c, n) => (n ? Math.round(c / n * 100) : 0) + '%';
+  const btn = (val, key) => '<button type="button" class="btn sm' + (basis === val ? ' primary' : '') + '" onclick="setEmpBasis(\'' + val + '\')">' + esc(t(key)) + '</button>';
+  return '<div class="card" style="margin-top:14px">' +
+    '<div class="section-head" style="padding:16px 18px 0;gap:10px;flex-wrap:wrap;align-items:flex-start">' +
+      '<div><h2 style="font-size:.95rem">' + t('dash.empTitle') + '</h2><div class="small muted" style="margin-top:2px">' + t('dash.empSub') + '</div></div>' +
+      '<div class="right row wrap" style="gap:6px">' + btn('createdBy', 'dash.empByCreated') + btn('handledBy', 'dash.empByHandled') + '</div>' +
+    '</div>' +
+    (rows.length ?
+      '<div class="table-wrap" style="margin:12px"><table><thead><tr>' +
+        '<th>' + t('dash.empName') + '</th><th>' + t('dash.empTotal') + '</th><th>' + t('dash.empClosed') + '</th>' +
+        '<th>' + t('dash.empOpen') + '</th><th>' + t('dash.empRate') + '</th>' +
+      '</tr></thead><tbody>' +
+      rows.map((r) => (
+        '<tr><td><div class="t-main">' + esc(r.name) + '</div></td>' +
+        '<td class="mono"><b>' + r.total + '</b></td>' +
+        '<td><span class="count-pill" style="color:var(--brand)">' + r.closed + '</span></td>' +
+        '<td><span class="count-pill" style="color:' + (r.open ? 'var(--warn)' : 'var(--muted)') + '">' + r.open + '</span></td>' +
+        '<td class="mono small">' + rate(r.closed, r.total) + '</td></tr>'
+      )).join('') +
+      '<tr style="font-weight:800;background:var(--glass3)"><td>' + t('dash.empTotalRow') + '</td>' +
+        '<td class="mono">' + total + '</td><td class="mono">' + closed + '</td><td class="mono">' + open + '</td>' +
+        '<td class="mono small">' + rate(closed, total) + '</td></tr>' +
+      '</tbody></table></div>'
+      : '<div class="empty"><div class="big">👥</div>' + t('dash.empEmpty') + '</div>') +
+  '</div>';
+}
+
 function renderDashboard() {
-  const s = stats();
+  if (!can('dashboard')) return;
+  const active = dashboardIssues();
+  const s = stats(active);
   const el = $('#view-dashboard');
-  const active = state.issues.filter((i) => !i.deleted);
   const recent = active.slice().sort((a, b) => b.seq - a.seq).slice(0, 6);
   const trend = monthTrend();
   const maxT = Math.max.apply(null, trend.map((d) => d.value).concat([1]));
+  const monthOpts = '<option value="">' + esc(t('dash.allMonths')) + '</option>' +
+    dashboardMonths().map((k) => '<option value="' + k + '"' + (state.dashMonth === k ? ' selected' : '') + '>' + esc(monthLabel(k) || k) + '</option>').join('');
 
   el.innerHTML =
     '<div class="page-title">' +
       '<div><h2>' + t('dash.title') + '</h2><p>' + t('app.tagline') + '</p></div>' +
       '<div class="right row wrap">' +
-        '<button class="btn" onclick="exportAll()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>' + t('action.export') + '</button>' +
+        '<button class="btn" onclick="exportDashboard()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>' + t(state.dashMonth ? 'dash.exportMonth' : 'action.export') + '</button>' +
         (can('create') ? '<button class="btn primary" onclick="openIssueForm()"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' + t('action.add') + '</button>' : '') +
       '</div>' +
+    '</div>' +
+    '<div class="card card-pad" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<label for="dashMonth" class="small" style="font-weight:800">' + t('dash.month') + '</label>' +
+      '<select class="select" id="dashMonth" style="width:auto;min-width:190px" onchange="setDashMonth(this.value)">' + monthOpts + '</select>' +
+      (state.dashMonth
+        ? '<span class="count-pill" style="color:var(--brand)">' + esc(monthLabel(state.dashMonth)) + '</span>' +
+          '<span class="small muted grow">' + esc(t('dash.monthReport', { m: monthLabel(state.dashMonth) })) + '</span>'
+        : '<span class="small muted grow">' + esc(t('dash.allMonths')) + '</span>') +
     '</div>' +
     (sheetConfigured() ?
       '<div class="card card-pad" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-color:rgba(13,148,136,.3)">' +
@@ -1675,6 +1999,7 @@ function renderDashboard() {
       '</div>' +
     '</div>' +
     quickReports(active) +
+    employeeAnalysis(active) +
     '<div class="card" style="margin-top:14px">' +
       '<div class="section-head" style="padding:16px 18px 0"><h2 style="font-size:.95rem">' + t('dash.recent') + '</h2>' +
         '<button class="btn sm right" onclick="navigate(\'complaints\')">' + t('nav.complaints') + ' ←</button></div>' +
@@ -1704,7 +2029,7 @@ function refundNum(i) {
   return isFinite(n) ? n : 0;
 }
 function isRefundCase(i) { return !!i && (refundNum(i) > 0 || String(i.refundReason || '').trim() !== ''); }
-function refundCases() { return state.issues.filter((i) => !i.deleted && isRefundCase(i)); }
+function refundCases() { return dashboardIssues().filter(isRefundCase); }
 function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 
 function quickReports(active) {
@@ -1743,16 +2068,18 @@ function quickReports(active) {
 }
 
 function issueReportList(code) {
-  return state.issues.filter((i) => !i.deleted && i.issueCode === code).sort((a, b) => b.seq - a.seq);
+  return dashboardIssues().filter((i) => i.issueCode === code).sort((a, b) => b.seq - a.seq);
 }
 function openComplaintsForIssue(code) {
   closeModal();
-  state.filters = { search: '', status: '', branch: '', destination: '', issueCode: code, handledBy: '', from: '', to: '' };
+  const r = monthRange(state.dashMonth);
+  state.filters = { search: '', status: '', branch: '', destination: '', issueCode: code, handledBy: '', from: r.from, to: r.to };
   state.page = 1;
   navigate('complaints');
 }
 function exportIssueReport(code) {
-  const name = 'crm-report-' + String(code).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + todayISO();
+  const stamp = state.dashMonth || todayISO();
+  const name = 'crm-report-' + String(code).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + stamp;
   exportRows(issueReportList(code), name);
 }
 function reportIssue(code) {
@@ -1762,7 +2089,8 @@ function reportIssue(code) {
   const closedN = list.length - openN;
   openModal(
     '<div class="modal-head"><h3>' + esc(t('dash.reportTitle', { name: code })) +
-      ' <span class="small muted">' + esc(t('dash.reportCount', { n: list.length })) + '</span></h3>' +
+      ' <span class="small muted">' + esc(t('dash.reportCount', { n: list.length })) + '</span>' +
+      (state.dashMonth ? ' <span class="count-pill">' + esc(monthLabel(state.dashMonth)) + '</span>' : '') + '</h3>' +
       '<button class="icon-btn right" onclick="closeModal()">' + ico('x') + '</button></div>' +
     '<div class="modal-body">' +
       '<div class="rep-sum">' +
@@ -1807,7 +2135,7 @@ function refundReportList() {
     return b.seq - a.seq;
   });
 }
-function exportRefundReport() { exportRows(refundReportList(), 'crm-refunds-' + todayISO()); }
+function exportRefundReport() { exportRows(refundReportList(), 'crm-refunds-' + (state.dashMonth || todayISO())); }
 function reportRefunds() {
   const list = refundReportList();
   const shown = list.slice(0, REPORT_LIMIT);
@@ -1817,7 +2145,8 @@ function reportRefunds() {
   const cur = t('dash.currency');
   openModal(
     '<div class="modal-head"><h3>' + t('dash.reportRefundTitle') +
-      ' <span class="small muted">' + esc(t('dash.reportCount', { n: list.length })) + '</span></h3>' +
+      ' <span class="small muted">' + esc(t('dash.reportCount', { n: list.length })) + '</span>' +
+      (state.dashMonth ? ' <span class="count-pill">' + esc(monthLabel(state.dashMonth)) + '</span>' : '') + '</h3>' +
       '<button class="icon-btn right" onclick="closeModal()">' + ico('x') + '</button></div>' +
     '<div class="modal-body">' +
       '<div class="rep-sum">' +
@@ -1861,11 +2190,13 @@ function kpi(key, val, color, path, filter, sub) {
     (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
 }
 function kpiClick(kind) {
-  state.filters = { search: '', status: '', branch: '', destination: '', issueCode: '', handledBy: '', from: '', to: '' };
+  const r = monthRange(state.dashMonth);
+  state.filters = { search: '', status: '', branch: '', destination: '', issueCode: '', handledBy: '', from: r.from, to: r.to };
   if (kind === 'pending') state.filters.status = 'Pending';
   if (kind === 'pending48') state.filters.status = 'Pending 48H';
   if (kind === 'escalated') state.filters.status = 'Escalated';
   if (kind === 'closed') state.filters.status = 'Closed';
+  if (kind === 'today') { state.filters.from = todayISO(); state.filters.to = todayISO(); }
   state.page = 1;
   navigate('complaints');
 }
@@ -3134,6 +3465,7 @@ function renderSettings() {
         '</div>' +
         '<div class="hint-box" style="margin-top:12px">' + t('settings.sheetHint') + '<br>' + t('settings.pullHint') + '</div>' +
         (state.settings.lastSyncError ? '<div class="err-box" style="margin-top:10px;line-height:1.8;white-space:pre-wrap">' + esc(state.settings.lastSyncError) + '</div>' : '') +
+        (state.settings.deleteUpgradeNeeded ? '<div class="err-box" style="margin-top:10px;line-height:1.8;white-space:pre-wrap">' + esc(t('sync.needDeleteScript')) + '</div>' : '') +
         '<div class="row wrap" style="margin-top:12px;gap:8px;align-items:center;border-top:1px solid var(--border2);padding-top:12px">' +
           '<button class="btn sm" onclick="copySyncLink()">' + ico('cloud') + t('settings.linkBtn') + '</button>' +
           '<span class="small muted grow">' + t('settings.linkHint') + '</span>' +
@@ -3212,7 +3544,10 @@ async function testSheet() {
   try {
     const r = await sheetPost({ action: 'ping' });
     if (r.data && r.data.ok) {
+      const srvV = Number(r.data.v) || 0;
+      if (srvV && srvV !== Number(state.settings.sheetScriptV)) state.settings.sheetScriptV = srvV;
       saveSettings();
+      if (srvV >= 7) scheduleFallbackCleanup(200);
       const appLen = cleanToken(state.settings.sheetToken).length;
       const srvLen = r.data.tokenLen == null ? null : Number(r.data.tokenLen);
       if (srvLen === 0 && appLen > 0) {
@@ -3279,6 +3614,7 @@ async function syncNow() {
     } catch (_) {}
     saveSettings();
   }
+  scheduleFallbackCleanup(200);
   renderSettings();
 }
 
@@ -3312,6 +3648,8 @@ function issueFromSheetRow(r) {
   issue.updatedBy = g('Updated By');
   issue.updatedAt = g('Updated At');
   issue.deleted = /^(true|1|yes|نعم|y)$/i.test(g('Deleted')) ? 1 : 0;
+  issue.sheetDeleted = 0;
+  issue.deleteFallback = issue.deleted ? 1 : 0;
   issue.source = 'sheet';
   issue.synced = 1;
   return issue;
@@ -3329,35 +3667,73 @@ async function pullFromSheet(silent) {
   if (!data) throw new Error(await diagnoseSheet({ http: res.status, data: null, txt }));
   if (!data.ok) throw new Error(await diagnoseSheet({ http: res.status, data, txt }));
   state.settings.lastSyncError = '';
+  const srvV = Number(data.v) || 0;
+  if (srvV && srvV !== Number(state.settings.sheetScriptV)) {
+    state.settings.sheetScriptV = srvV;
+    saveSettings();
+  }
   const records = data.records || [];
-  let added = 0, updated = 0;
+  let added = 0, updated = 0, removed = 0;
+  let nextSeq = maxSeq();
   const changed = [];
+  const byId = new Map(), byTicket = new Map();
+  for (const i of state.issues) {
+    byId.set(i.id, i);
+    if (i.ticket) byTicket.set(String(i.ticket), i);
+  }
   for (const r of records) {
     const inc = issueFromSheetRow(r);
     if (!inc.ticket && !inc.customerName) continue;
-    const cur = state.issues.find((x) => x.id === inc.id) ||
-      (inc.ticket ? state.issues.find((x) => String(x.ticket) === String(inc.ticket)) : null);
+    const cur = byId.get(inc.id) || (inc.ticket && byTicket.get(String(inc.ticket))) || null;
     if (cur) {
       const a = cur.updatedAt || cur.createdAt || '', b = inc.updatedAt || inc.createdAt || '';
-      if (b > a) {
+      if (remoteTimeNewer(b, a)) {
         const seq = cur.seq, id = cur.id;
-        Object.assign(cur, inc, { id, seq, synced: 1 });
+        Object.assign(cur, inc, { id, seq, synced: 1, sheetDeleted: 0, deleteFallback: inc.deleted ? 1 : 0 });
+        if (!inc.deleted) delete cur._restore;
         changed.push(cur); updated++;
       }
     } else {
-      inc.seq = maxSeq() + 1;
+      inc.seq = ++nextSeq;
       state.issues.push(inc);
+      byId.set(inc.id, inc);
+      if (inc.ticket) byTicket.set(String(inc.ticket), inc);
       changed.push(inc); added++;
     }
   }
-  if (added || updated) {
+  /* Tombstones from CRM-Deleted: the row is gone from CRM-Live, so every
+     device must hide it too. A local restore/edit newer than the tombstone,
+     or a restore still waiting in the sync queue, wins for now. */
+  const tombstones = Array.isArray(data.deleted) ? data.deleted : [];
+  const tv = (tb, k) => String(tb[k] == null ? '' : tb[k]).trim();
+  for (const tb of tombstones) {
+    const id = tv(tb, 'CRM ID'), tk = tv(tb, 'Ticket');
+    if (!id && !tk) continue;
+    const cur = (id && byId.get(id)) || (tk && byTicket.get(tk)) || null;
+    if (!cur) continue;
+    if (cur._restore) continue;
+    const remoteT = tv(tb, 'Updated At') || tv(tb, 'Deleted At');
+    const localT = cur.updatedAt || cur.createdAt || '';
+    if (!remoteTimeNewer(remoteT, localT)) continue;
+    if (cur.deleted && cur.sheetDeleted) continue;
+    cur.deleted = 1;
+    cur.deletedAt = tv(tb, 'Deleted At') || remoteT || nowISO();
+    cur.deletedBy = tv(tb, 'Deleted By') || cur.deletedBy || '';
+    cur.updatedAt = remoteT || nowISO();
+    cur.updatedBy = cur.deletedBy || cur.updatedBy || 'System';
+    cur.synced = 1; cur.sheetDeleted = 1; cur.deleteFallback = 0;
+    delete cur._restore;
+    changed.push(cur); removed++;
+  }
+  if (added || updated || removed) {
     rebuildSearchIndex();
     await idbPutMany('issues', changed);
     await persistFallback();
     renderAll();
     if (state.view === 'settings') renderSettings();
   }
-  return added + updated;
+  if (srvV >= 7) scheduleFallbackCleanup(500);
+  return added + updated + removed;
 }
 /* ===================== Live updates for every employee ================== */
 /* Saving pushes the complaint to CRM-Live (queueSync above). Other devices
@@ -3401,6 +3777,12 @@ async function liveReadRev() {
   if (!data.ok) {
     if (/unknown action/i.test(String(data.error || ''))) return null;
     throw new Error(await diagnoseSheet({ http: res.status, data, txt }));
+  }
+  const srvV = Number(data.v) || 0;
+  if (srvV && srvV !== Number(state.settings.sheetScriptV)) {
+    state.settings.sheetScriptV = srvV;
+    saveSettings();
+    if (srvV >= 7) scheduleFallbackCleanup(300);
   }
   return data.rev == null ? null : String(data.rev); // null => older script (no rev action)
 }
@@ -4158,6 +4540,10 @@ async function exportRows(list, base, allowEmpty, sheetName) {
   download(new Blob(['\ufeff' + toCSV(aoa)], { type: 'text/csv;charset=utf-8' }), base + '.csv');
 }
 function exportAll() { exportRows(state.issues.filter((i) => !i.deleted), 'crm-hammer-all-' + todayISO()); }
+function exportDashboard() {
+  const list = dashboardIssues().slice().sort((a, b) => b.seq - a.seq);
+  exportRows(list, 'crm-report-' + (state.dashMonth || todayISO()));
+}
 function exportFiltered() { exportRows(filteredIssues(false), 'crm-hammer-filtered-' + todayISO()); }
 function exportTemplate() { exportRows([], 'crm-hammer-template', true); }
 
@@ -4175,8 +4561,10 @@ const APPS_SCRIPT_CODE = [
   "var SHEET_NAME = 'CRM-Live';",
   "var ARCHIVE_SHEET_NAME = 'CRM-Archive';",
   "var USERS_SHEET_NAME = 'CRM-Users';",
+  "var DELETED_SHEET_NAME = 'CRM-Deleted';",
   "var COLUMNS = [\"CRM ID\",\"Ticket\",\"Start Call\",\"2nd Call\",\"Closing Date\",\"Branch\",\"Complaints Destination\",\"Mobile Type\",\"Sold By\",\"Customer Name\",\"Contact Number\",\"Description\",\"Final Conclusion\",\"Status\",\"Handled by\",\"Issue code\",\"Exception\",\"Exception End Date\",\"Amount Refund\",\"Refund Reason\",\"Follow up\",\"Note\",\"Created By\",\"Created At\",\"Updated By\",\"Updated At\",\"Deleted\"];",
   "var USER_COLUMNS = [\"User ID\",\"Username\",\"Name\",\"Role\",\"Active\",\"Salt\",\"Hash\",\"Last Login\",\"Created At\",\"Updated At\"];",
+  "var DELETED_COLUMNS = [\"CRM ID\",\"Ticket\",\"Deleted At\",\"Deleted By\",\"Updated At\"];",
   "var LIVE_REV_KEY = \"crmh_live_rev\";",
   "",
   "/* A tiny change marker kept in Apps Script cache. Every write to CRM-Live",
@@ -4201,14 +4589,20 @@ const APPS_SCRIPT_CODE = [
   "  try {",
   "    var p = (e && e.parameter) || {};",
   "    if (TOKEN && String(p.token || \"\").trim() !== String(TOKEN).trim()) return json({ ok: false, error: \"invalid token\" });",
-  "    if (p.action === \"rev\") return json({ ok: true, v: 6, rev: liveRev() });",
+  "    if (p.action === \"rev\") return json({ ok: true, v: 7, rev: liveRev() });",
   "    if (p.action === \"pull\") {",
   "      var ss = SpreadsheetApp.getActiveSpreadsheet();",
   "      var t = targetSheet(ss, p);",
   "      ensureHeader(t.sh);",
-  "      return json({ ok: true, v: 6, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });",
+  "      var gone = [];",
+  "      if (!t.archive) {",
+  "        var dsh = deletedSheet(ss);",
+  "        ensureDeletedHeader(dsh);",
+  "        gone = readDeleted(dsh);",
+  "      }",
+  "      return json({ ok: true, v: 7, records: readAll(t.sh), deleted: gone, tab: t.sh.getName(), archive: t.archive, rev: liveRev() });",
   "    }",
-  "    return json({ ok: true, v: 6, msg: \"CRM Hammer endpoint ready\" });",
+  "    return json({ ok: true, v: 7, msg: \"CRM Hammer endpoint ready\" });",
   "  } catch (err) {",
   "    return json({ ok: false, error: String(err) });",
   "  }",
@@ -4227,7 +4621,7 @@ const APPS_SCRIPT_CODE = [
   "    if (action === \"users\") {",
   "      var ush = usersSheet(ss);",
   "      ensureUserHeader(ush);",
-  "      return json({ ok: true, v: 6, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
+  "      return json({ ok: true, v: 7, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
   "    }",
   "    if (action === \"saveUsers\") {",
   "      var lock = LockService.getScriptLock();",
@@ -4248,22 +4642,60 @@ const APPS_SCRIPT_CODE = [
   "    if (action === \"ping\") {",
   "      var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);",
   "      var ush2 = ss.getSheetByName(USERS_SHEET_NAME);",
+  "      var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);",
   "      return json({",
-  "        ok: true, v: 6, sheet: ss.getName(), tab: sh.getName(),",
+  "        ok: true, v: 7, sheet: ss.getName(), tab: sh.getName(),",
   "        archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,",
   "        archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,",
   "        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,",
   "        usersTab: USERS_SHEET_NAME,",
   "        usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0,",
+  "        deletedTab: DELETED_SHEET_NAME,",
+  "        deletedRows: dsh2 ? Math.max(0, dsh2.getLastRow() - 1) : 0,",
   "        rev: liveRev()",
   "      });",
+  "    }",
+  "    if (action === \"delete\") {",
+  "      var lockDel = LockService.getScriptLock();",
+  "      lockDel.waitLock(25000);",
+  "      try {",
+  "        var delSh = deletedSheet(ss);",
+  "        ensureDeletedHeader(delSh);",
+  "        var removed = deleteMany(sh, delSh, body.records || [], body.by || \"\");",
+  "        if (!t.archive) bumpLiveRev();",
+  "        return json({ ok: true, v: 7, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });",
+  "      } finally {",
+  "        lockDel.releaseLock();",
+  "      }",
+  "    }",
+  "    if (action === \"restore\") {",
+  "      var lockRes = LockService.getScriptLock();",
+  "      lockRes.waitLock(25000);",
+  "      try {",
+  "        var resSh = deletedSheet(ss);",
+  "        ensureDeletedHeader(resSh);",
+  "        var rrec = body.record || null;",
+  "        if (rrec) {",
+  "          /* Server-side timestamp keeps restore newer than the tombstone even",
+  "             when the restoring device's clock is a little off. */",
+  "          rrec[\"Updated At\"] = new Date().toISOString();",
+  "          rrec[\"Deleted\"] = \"\";",
+  "        }",
+  "        removeDeleted(resSh, rrec ? [rrec] : []);",
+  "        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null);",
+  "        if (!t.archive) bumpLiveRev();",
+  "        return json({ ok: true, v: 7, restored: nRes, tab: sh.getName() });",
+  "      } finally {",
+  "        lockRes.releaseLock();",
+  "      }",
   "    }",
   "    if (action === \"upsert\" || action === \"bulk\") {",
   "      var lock2 = LockService.getScriptLock();",
   "      lock2.waitLock(25000);",
   "      try {",
   "        var recs = action === \"upsert\" ? [body.record] : (body.records || []);",
-  "        var nWrite = upsertMany(sh, recs, !t.archive);",
+  "        var tomb = t.archive ? null : deletedIndex(deletedSheet(ss));",
+  "        var nWrite = upsertMany(sh, recs, !t.archive, tomb);",
   "        /* Only live CRM writes bump the marker; archive uploads do not need to",
   "           trigger every employee's live view to re-read CRM-Live. */",
   "        if (!t.archive) bumpLiveRev();",
@@ -4302,7 +4734,9 @@ const APPS_SCRIPT_CODE = [
   "      var v = vals[i][c];",
   "      if (v instanceof Date) {",
   "        var dt = String(head[c]).indexOf(\"At\") >= 0;",
-  "        v = Utilities.formatDate(v, Session.getScriptTimeZone(), dt ? \"yyyy-MM-dd HH:mm:ss\" : \"yyyy-MM-dd\");",
+  "        v = dt",
+  "          ? Utilities.formatDate(v, \"GMT\", \"yyyy-MM-dd'T'HH:mm:ss'Z'\")",
+  "          : Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");",
   "      }",
   "      o[String(head[c])] = v;",
   "    }",
@@ -4333,7 +4767,7 @@ const APPS_SCRIPT_CODE = [
   "   rows (plus grouped writes for existing rows). Keeps 300-record bulk imports",
   "   well under the Apps Script execution limit. Archive rows match by CRM ID",
   "   only: old sheets reuse ticket numbers. */",
-  "function upsertMany(sh, recs, matchTicket) {",
+  "function upsertMany(sh, recs, matchTicket, tombstones) {",
   "  if (!recs || !recs.length) return 0;",
   "  if (matchTicket == null) matchTicket = true;",
   "  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];",
@@ -4363,6 +4797,10 @@ const APPS_SCRIPT_CODE = [
   "    if (!rec) continue;",
   "    var id = String(rec[\"CRM ID\"] || \"\").trim();",
   "    var tk = String(rec[\"Ticket\"] || \"\").trim();",
+  "    /* A record that was deleted on another device must not be resurrected by",
+  "       an old copy still queued on this device. Restores use action=restore,",
+  "       which removes the tombstone before writing the row. */",
+  "    if (tombstones && ((id && tombstones.ids[id]) || (tk && tombstones.tickets[tk]))) continue;",
   "    var row = (id && idMap[id]) || (matchTicket && tk && tkMap[tk]) || 0;",
   "    var line = [];",
   "    for (var c = 0; c < head.length; c++) {",
@@ -4388,6 +4826,198 @@ const APPS_SCRIPT_CODE = [
   "    u = n;",
   "  }",
   "  return appends.length + updates.length;",
+  "}",
+  "",
+  "/* ------------------------- Deleted records tab ------------------------- */",
+  "/* Deleting a complaint removes its row from CRM-Live (and CRM-Archive) and",
+  "   writes a small tombstone to the CRM-Deleted tab. Other employees' apps read",
+  "   those tombstones when they pull, so the complaint disappears from their",
+  "   devices too. A restore removes the tombstone and puts the row back. */",
+  "function deletedSheet(ss) {",
+  "  return ss.getSheetByName(DELETED_SHEET_NAME) || ss.insertSheet(DELETED_SHEET_NAME);",
+  "}",
+  "",
+  "function ensureDeletedHeader(sh) {",
+  "  if (sh.getLastRow() === 0 || !String(sh.getRange(1, 1).getValue() || \"\").trim()) {",
+  "    sh.getRange(1, 1, 1, DELETED_COLUMNS.length).setValues([DELETED_COLUMNS]);",
+  "    sh.setFrozenRows(1);",
+  "    return;",
+  "  }",
+  "  var have = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];",
+  "  for (var c = 0; c < DELETED_COLUMNS.length; c++) {",
+  "    if (have.indexOf(DELETED_COLUMNS[c]) < 0) {",
+  "      sh.getRange(1, sh.getLastColumn() + 1).setValue(DELETED_COLUMNS[c]);",
+  "      have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];",
+  "    }",
+  "  }",
+  "}",
+  "",
+  "function readDeleted(sh) {",
+  "  var last = sh.getLastRow();",
+  "  if (last < 2) return [];",
+  "  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];",
+  "  var idx = {};",
+  "  for (var c = 0; c < head.length; c++) {",
+  "    var h = String(head[c] || \"\").trim();",
+  "    if (h) idx[h] = c;",
+  "  }",
+  "  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();",
+  "  var out = [];",
+  "  var ci = idx[\"CRM ID\"], ct = idx[\"Ticket\"], cd = idx[\"Deleted At\"], cb = idx[\"Deleted By\"], cu = idx[\"Updated At\"];",
+  "  for (var i = 0; i < vals.length; i++) {",
+  "    var row = vals[i];",
+  "    var id = String(ci == null ? \"\" : row[ci]).trim();",
+  "    var tk = String(ct == null ? \"\" : row[ct]).trim();",
+  "    if (!id && !tk) continue;",
+  "    out.push({",
+  "      \"CRM ID\": id,",
+  "      \"Ticket\": tk,",
+  "      \"Deleted At\": userTimeCell(cd == null ? \"\" : row[cd]),",
+  "      \"Deleted By\": String(cb == null ? \"\" : row[cb]).trim(),",
+  "      \"Updated At\": userTimeCell(cu == null ? \"\" : row[cu])",
+  "    });",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "function deletedIndex(sh) {",
+  "  ensureDeletedHeader(sh);",
+  "  var rows = readDeleted(sh);",
+  "  var ids = {}, tickets = {};",
+  "  for (var i = 0; i < rows.length; i++) {",
+  "    if (rows[i][\"CRM ID\"]) ids[rows[i][\"CRM ID\"]] = rows[i];",
+  "    if (rows[i][\"Ticket\"]) tickets[rows[i][\"Ticket\"]] = rows[i];",
+  "  }",
+  "  return { ids: ids, tickets: tickets, rows: rows };",
+  "}",
+  "",
+  "function writeDeletedRows(sh, rows) {",
+  "  ensureDeletedHeader(sh);",
+  "  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];",
+  "  var last = sh.getLastRow();",
+  "  if (last > 1) sh.getRange(2, 1, last - 1, head.length).clearContent();",
+  "  if (!rows.length) return;",
+  "  var out = [];",
+  "  for (var i = 0; i < rows.length; i++) {",
+  "    var r = rows[i] || {};",
+  "    var line = [];",
+  "    for (var c = 0; c < head.length; c++) {",
+  "      var h = String(head[c] || \"\");",
+  "      if (h === \"CRM ID\") line.push(r[\"CRM ID\"] || \"\");",
+  "      else if (h === \"Ticket\") line.push(r[\"Ticket\"] || \"\");",
+  "      /* Text format keeps the exact ISO timestamp as text; otherwise Sheets",
+  "         may turn it into a Date and change its timezone. */",
+  "      else if (h === \"Deleted At\" || h === \"Updated At\") line.push(r[h] ? String(r[h]) : \"\");",
+  "      else if (h === \"Deleted By\") line.push(r[\"Deleted By\"] || \"\");",
+  "      else line.push(\"\");",
+  "    }",
+  "    out.push(line);",
+  "  }",
+  "  if (out.length) {",
+  "    var rng = sh.getRange(2, 1, out.length, head.length);",
+  "    rng.setNumberFormat(\"@\");",
+  "    rng.setValues(out);",
+  "  }",
+  "}",
+  "",
+  "function addDeletedTombstones(sh, records, by) {",
+  "  ensureDeletedHeader(sh);",
+  "  var now = new Date().toISOString();",
+  "  var byWho = String(by == null ? \"\" : by).trim();",
+  "  var rows = readDeleted(sh);",
+  "  for (var i = 0; i < records.length; i++) {",
+  "    var rec = records[i] || {};",
+  "    var id = String(rec.id || rec[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(rec.ticket || rec[\"Ticket\"] || \"\").trim();",
+  "    if (!id && !tk) continue;",
+  "    var hit = -1;",
+  "    for (var j = 0; j < rows.length; j++) {",
+  "      if ((id && rows[j][\"CRM ID\"] === id) || (tk && rows[j][\"Ticket\"] === tk)) { hit = j; break; }",
+  "    }",
+  "    var entry = {",
+  "      \"CRM ID\": id || (hit >= 0 ? rows[hit][\"CRM ID\"] : \"\"),",
+  "      \"Ticket\": tk || (hit >= 0 ? rows[hit][\"Ticket\"] : \"\"),",
+  "      \"Deleted At\": rows[hit] && rows[hit][\"Deleted At\"] ? rows[hit][\"Deleted At\"] : now,",
+  "      \"Deleted By\": byWho || (hit >= 0 ? rows[hit][\"Deleted By\"] : \"\"),",
+  "      \"Updated At\": now",
+  "    };",
+  "    if (hit >= 0) rows[hit] = entry; else rows.push(entry);",
+  "  }",
+  "  writeDeletedRows(sh, rows);",
+  "  return rows.length;",
+  "}",
+  "",
+  "function removeDeleted(sh, targets) {",
+  "  ensureDeletedHeader(sh);",
+  "  var ids = {}, tickets = {};",
+  "  for (var i = 0; i < (targets || []).length; i++) {",
+  "    var rec = targets[i] || {};",
+  "    var id = String(rec.id || rec[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(rec.ticket || rec[\"Ticket\"] || \"\").trim();",
+  "    if (id) ids[id] = 1;",
+  "    if (tk) tickets[tk] = 1;",
+  "  }",
+  "  if (!Object.keys(ids).length && !Object.keys(tickets).length) return 0;",
+  "  var rows = readDeleted(sh);",
+  "  var keep = [];",
+  "  for (var r = 0; r < rows.length; r++) {",
+  "    if ((rows[r][\"CRM ID\"] && ids[rows[r][\"CRM ID\"]]) || (rows[r][\"Ticket\"] && tickets[rows[r][\"Ticket\"]])) continue;",
+  "    keep.push(rows[r]);",
+  "  }",
+  "  if (keep.length !== rows.length) writeDeletedRows(sh, keep);",
+  "  return rows.length - keep.length;",
+  "}",
+  "",
+  "/* Deletes matching rows from the live sheet (bottom-up so row numbers stay",
+  "   valid) and writes tombstones for every requested id/ticket. */",
+  "function deleteMany(sh, delSh, records, by) {",
+  "  var idSet = {}, tkSet = {};",
+  "  var list = [];",
+  "  for (var i = 0; i < (records || []).length; i++) {",
+  "    var rec = records[i] || {};",
+  "    var id = String(rec.id || rec[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(rec.ticket || rec[\"Ticket\"] || \"\").trim();",
+  "    if (!id && !tk) continue;",
+  "    list.push({ id: id, ticket: tk });",
+  "    if (id) idSet[id] = 1;",
+  "    if (tk) tkSet[tk] = 1;",
+  "  }",
+  "  if (!list.length) return 0;",
+  "",
+  "  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];",
+  "  var idCol = head.indexOf(\"CRM ID\") + 1;",
+  "  var tkCol = head.indexOf(\"Ticket\") + 1;",
+  "  var last = sh.getLastRow();",
+  "  var rowsToDelete = [];",
+  "  var foundById = {}, foundByTk = {};",
+  "  if (last > 1 && (idCol > 0 || tkCol > 0)) {",
+  "    var maxCol = Math.max(idCol, tkCol);",
+  "    var vals = sh.getRange(2, 1, last - 1, maxCol).getValues();",
+  "    for (var r = vals.length - 1; r >= 0; r--) {",
+  "      var rid = idCol > 0 ? String(vals[r][idCol - 1] || \"\").trim() : \"\";",
+  "      var rtk = tkCol > 0 ? String(vals[r][tkCol - 1] || \"\").trim() : \"\";",
+  "      if ((rid && idSet[rid]) || (rtk && tkSet[rtk])) {",
+  "        rowsToDelete.push(r + 2);",
+  "        if (rid) foundById[rid] = { id: rid, ticket: rtk };",
+  "        if (rtk) foundByTk[rtk] = { id: rid, ticket: rtk };",
+  "      }",
+  "    }",
+  "    for (var d = 0; d < rowsToDelete.length; d++) {",
+  "      sh.deleteRow(rowsToDelete[d]);",
+  "    }",
+  "  }",
+  "",
+  "  var tombstones = [];",
+  "  for (var k = 0; k < list.length; k++) {",
+  "    var want = list[k];",
+  "    var hit = (want.id && foundById[want.id]) || (want.ticket && foundByTk[want.ticket]) || null;",
+  "    tombstones.push({",
+  "      id: want.id || (hit ? hit.id : \"\"),",
+  "      ticket: want.ticket || (hit ? hit.ticket : \"\")",
+  "    });",
+  "  }",
+  "  addDeletedTombstones(delSh, tombstones, by);",
+  "  return rowsToDelete.length;",
   "}",
   "",
   "/* ---------------------------- Accounts tab ---------------------------- */",
@@ -4478,7 +5108,7 @@ const APPS_SCRIPT_CODE = [
   "  if (rows.length) sh.getRange(2, 1, rows.length, USER_COLUMNS.length).setValues(rows);",
   "  return rows.length;",
   "}",
-  "",
+  ""
 ].join('\n');
 
 /* ============================ Language / theme ========================= */
@@ -4525,6 +5155,7 @@ function showApp() {
   renderAll();
   navigate(state.view || 'dashboard');
   startLiveSync(1200);
+  scheduleFallbackCleanup(1800);
 }
 
 async function doLogin(e) {
@@ -4812,6 +5443,9 @@ window.reportIssue = reportIssue;
 window.reportRefunds = reportRefunds;
 window.exportIssueReport = exportIssueReport;
 window.exportRefundReport = exportRefundReport;
+window.setDashMonth = setDashMonth;
+window.setEmpBasis = setEmpBasis;
+window.exportDashboard = exportDashboard;
 window.openComplaintsForIssue = openComplaintsForIssue;
 window.openUserForm = openUserForm;
 window.saveUser = saveUser;

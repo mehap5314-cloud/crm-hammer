@@ -10,8 +10,10 @@ var TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_TOKEN';
 var SHEET_NAME = 'CRM-Live';
 var ARCHIVE_SHEET_NAME = 'CRM-Archive';
 var USERS_SHEET_NAME = 'CRM-Users';
+var DELETED_SHEET_NAME = 'CRM-Deleted';
 var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
+var DELETED_COLUMNS = ["CRM ID","Ticket","Deleted At","Deleted By","Updated At"];
 var LIVE_REV_KEY = "crmh_live_rev";
 
 /* A tiny change marker kept in Apps Script cache. Every write to CRM-Live
@@ -36,14 +38,20 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
-    if (p.action === "rev") return json({ ok: true, v: 6, rev: liveRev() });
+    if (p.action === "rev") return json({ ok: true, v: 7, rev: liveRev() });
     if (p.action === "pull") {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var t = targetSheet(ss, p);
       ensureHeader(t.sh);
-      return json({ ok: true, v: 6, records: readAll(t.sh), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
+      var gone = [];
+      if (!t.archive) {
+        var dsh = deletedSheet(ss);
+        ensureDeletedHeader(dsh);
+        gone = readDeleted(dsh);
+      }
+      return json({ ok: true, v: 7, records: readAll(t.sh), deleted: gone, tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
     }
-    return json({ ok: true, v: 6, msg: "CRM Hammer endpoint ready" });
+    return json({ ok: true, v: 7, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -62,7 +70,7 @@ function doPost(e) {
     if (action === "users") {
       var ush = usersSheet(ss);
       ensureUserHeader(ush);
-      return json({ ok: true, v: 6, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+      return json({ ok: true, v: 7, tab: USERS_SHEET_NAME, users: readUsers(ush) });
     }
     if (action === "saveUsers") {
       var lock = LockService.getScriptLock();
@@ -83,22 +91,60 @@ function doPost(e) {
     if (action === "ping") {
       var arc = ss.getSheetByName(ARCHIVE_SHEET_NAME);
       var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
+      var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);
       return json({
-        ok: true, v: 6, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: 7, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
         rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
         usersTab: USERS_SHEET_NAME,
         usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0,
+        deletedTab: DELETED_SHEET_NAME,
+        deletedRows: dsh2 ? Math.max(0, dsh2.getLastRow() - 1) : 0,
         rev: liveRev()
       });
+    }
+    if (action === "delete") {
+      var lockDel = LockService.getScriptLock();
+      lockDel.waitLock(25000);
+      try {
+        var delSh = deletedSheet(ss);
+        ensureDeletedHeader(delSh);
+        var removed = deleteMany(sh, delSh, body.records || [], body.by || "");
+        if (!t.archive) bumpLiveRev();
+        return json({ ok: true, v: 7, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
+      } finally {
+        lockDel.releaseLock();
+      }
+    }
+    if (action === "restore") {
+      var lockRes = LockService.getScriptLock();
+      lockRes.waitLock(25000);
+      try {
+        var resSh = deletedSheet(ss);
+        ensureDeletedHeader(resSh);
+        var rrec = body.record || null;
+        if (rrec) {
+          /* Server-side timestamp keeps restore newer than the tombstone even
+             when the restoring device's clock is a little off. */
+          rrec["Updated At"] = new Date().toISOString();
+          rrec["Deleted"] = "";
+        }
+        removeDeleted(resSh, rrec ? [rrec] : []);
+        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null);
+        if (!t.archive) bumpLiveRev();
+        return json({ ok: true, v: 7, restored: nRes, tab: sh.getName() });
+      } finally {
+        lockRes.releaseLock();
+      }
     }
     if (action === "upsert" || action === "bulk") {
       var lock2 = LockService.getScriptLock();
       lock2.waitLock(25000);
       try {
         var recs = action === "upsert" ? [body.record] : (body.records || []);
-        var nWrite = upsertMany(sh, recs, !t.archive);
+        var tomb = t.archive ? null : deletedIndex(deletedSheet(ss));
+        var nWrite = upsertMany(sh, recs, !t.archive, tomb);
         /* Only live CRM writes bump the marker; archive uploads do not need to
            trigger every employee's live view to re-read CRM-Live. */
         if (!t.archive) bumpLiveRev();
@@ -137,7 +183,9 @@ function readAll(sh) {
       var v = vals[i][c];
       if (v instanceof Date) {
         var dt = String(head[c]).indexOf("At") >= 0;
-        v = Utilities.formatDate(v, Session.getScriptTimeZone(), dt ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+        v = dt
+          ? Utilities.formatDate(v, "GMT", "yyyy-MM-dd'T'HH:mm:ss'Z'")
+          : Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd");
       }
       o[String(head[c])] = v;
     }
@@ -168,7 +216,7 @@ function upsert(sh, rec) { upsertMany(sh, [rec], true); }
    rows (plus grouped writes for existing rows). Keeps 300-record bulk imports
    well under the Apps Script execution limit. Archive rows match by CRM ID
    only: old sheets reuse ticket numbers. */
-function upsertMany(sh, recs, matchTicket) {
+function upsertMany(sh, recs, matchTicket, tombstones) {
   if (!recs || !recs.length) return 0;
   if (matchTicket == null) matchTicket = true;
   var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
@@ -198,6 +246,10 @@ function upsertMany(sh, recs, matchTicket) {
     if (!rec) continue;
     var id = String(rec["CRM ID"] || "").trim();
     var tk = String(rec["Ticket"] || "").trim();
+    /* A record that was deleted on another device must not be resurrected by
+       an old copy still queued on this device. Restores use action=restore,
+       which removes the tombstone before writing the row. */
+    if (tombstones && ((id && tombstones.ids[id]) || (tk && tombstones.tickets[tk]))) continue;
     var row = (id && idMap[id]) || (matchTicket && tk && tkMap[tk]) || 0;
     var line = [];
     for (var c = 0; c < head.length; c++) {
@@ -223,6 +275,198 @@ function upsertMany(sh, recs, matchTicket) {
     u = n;
   }
   return appends.length + updates.length;
+}
+
+/* ------------------------- Deleted records tab ------------------------- */
+/* Deleting a complaint removes its row from CRM-Live (and CRM-Archive) and
+   writes a small tombstone to the CRM-Deleted tab. Other employees' apps read
+   those tombstones when they pull, so the complaint disappears from their
+   devices too. A restore removes the tombstone and puts the row back. */
+function deletedSheet(ss) {
+  return ss.getSheetByName(DELETED_SHEET_NAME) || ss.insertSheet(DELETED_SHEET_NAME);
+}
+
+function ensureDeletedHeader(sh) {
+  if (sh.getLastRow() === 0 || !String(sh.getRange(1, 1).getValue() || "").trim()) {
+    sh.getRange(1, 1, 1, DELETED_COLUMNS.length).setValues([DELETED_COLUMNS]);
+    sh.setFrozenRows(1);
+    return;
+  }
+  var have = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  for (var c = 0; c < DELETED_COLUMNS.length; c++) {
+    if (have.indexOf(DELETED_COLUMNS[c]) < 0) {
+      sh.getRange(1, sh.getLastColumn() + 1).setValue(DELETED_COLUMNS[c]);
+      have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    }
+  }
+}
+
+function readDeleted(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var idx = {};
+  for (var c = 0; c < head.length; c++) {
+    var h = String(head[c] || "").trim();
+    if (h) idx[h] = c;
+  }
+  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();
+  var out = [];
+  var ci = idx["CRM ID"], ct = idx["Ticket"], cd = idx["Deleted At"], cb = idx["Deleted By"], cu = idx["Updated At"];
+  for (var i = 0; i < vals.length; i++) {
+    var row = vals[i];
+    var id = String(ci == null ? "" : row[ci]).trim();
+    var tk = String(ct == null ? "" : row[ct]).trim();
+    if (!id && !tk) continue;
+    out.push({
+      "CRM ID": id,
+      "Ticket": tk,
+      "Deleted At": userTimeCell(cd == null ? "" : row[cd]),
+      "Deleted By": String(cb == null ? "" : row[cb]).trim(),
+      "Updated At": userTimeCell(cu == null ? "" : row[cu])
+    });
+  }
+  return out;
+}
+
+function deletedIndex(sh) {
+  ensureDeletedHeader(sh);
+  var rows = readDeleted(sh);
+  var ids = {}, tickets = {};
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i]["CRM ID"]) ids[rows[i]["CRM ID"]] = rows[i];
+    if (rows[i]["Ticket"]) tickets[rows[i]["Ticket"]] = rows[i];
+  }
+  return { ids: ids, tickets: tickets, rows: rows };
+}
+
+function writeDeletedRows(sh, rows) {
+  ensureDeletedHeader(sh);
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, head.length).clearContent();
+  if (!rows.length) return;
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i] || {};
+    var line = [];
+    for (var c = 0; c < head.length; c++) {
+      var h = String(head[c] || "");
+      if (h === "CRM ID") line.push(r["CRM ID"] || "");
+      else if (h === "Ticket") line.push(r["Ticket"] || "");
+      /* Text format keeps the exact ISO timestamp as text; otherwise Sheets
+         may turn it into a Date and change its timezone. */
+      else if (h === "Deleted At" || h === "Updated At") line.push(r[h] ? String(r[h]) : "");
+      else if (h === "Deleted By") line.push(r["Deleted By"] || "");
+      else line.push("");
+    }
+    out.push(line);
+  }
+  if (out.length) {
+    var rng = sh.getRange(2, 1, out.length, head.length);
+    rng.setNumberFormat("@");
+    rng.setValues(out);
+  }
+}
+
+function addDeletedTombstones(sh, records, by) {
+  ensureDeletedHeader(sh);
+  var now = new Date().toISOString();
+  var byWho = String(by == null ? "" : by).trim();
+  var rows = readDeleted(sh);
+  for (var i = 0; i < records.length; i++) {
+    var rec = records[i] || {};
+    var id = String(rec.id || rec["CRM ID"] || "").trim();
+    var tk = String(rec.ticket || rec["Ticket"] || "").trim();
+    if (!id && !tk) continue;
+    var hit = -1;
+    for (var j = 0; j < rows.length; j++) {
+      if ((id && rows[j]["CRM ID"] === id) || (tk && rows[j]["Ticket"] === tk)) { hit = j; break; }
+    }
+    var entry = {
+      "CRM ID": id || (hit >= 0 ? rows[hit]["CRM ID"] : ""),
+      "Ticket": tk || (hit >= 0 ? rows[hit]["Ticket"] : ""),
+      "Deleted At": rows[hit] && rows[hit]["Deleted At"] ? rows[hit]["Deleted At"] : now,
+      "Deleted By": byWho || (hit >= 0 ? rows[hit]["Deleted By"] : ""),
+      "Updated At": now
+    };
+    if (hit >= 0) rows[hit] = entry; else rows.push(entry);
+  }
+  writeDeletedRows(sh, rows);
+  return rows.length;
+}
+
+function removeDeleted(sh, targets) {
+  ensureDeletedHeader(sh);
+  var ids = {}, tickets = {};
+  for (var i = 0; i < (targets || []).length; i++) {
+    var rec = targets[i] || {};
+    var id = String(rec.id || rec["CRM ID"] || "").trim();
+    var tk = String(rec.ticket || rec["Ticket"] || "").trim();
+    if (id) ids[id] = 1;
+    if (tk) tickets[tk] = 1;
+  }
+  if (!Object.keys(ids).length && !Object.keys(tickets).length) return 0;
+  var rows = readDeleted(sh);
+  var keep = [];
+  for (var r = 0; r < rows.length; r++) {
+    if ((rows[r]["CRM ID"] && ids[rows[r]["CRM ID"]]) || (rows[r]["Ticket"] && tickets[rows[r]["Ticket"]])) continue;
+    keep.push(rows[r]);
+  }
+  if (keep.length !== rows.length) writeDeletedRows(sh, keep);
+  return rows.length - keep.length;
+}
+
+/* Deletes matching rows from the live sheet (bottom-up so row numbers stay
+   valid) and writes tombstones for every requested id/ticket. */
+function deleteMany(sh, delSh, records, by) {
+  var idSet = {}, tkSet = {};
+  var list = [];
+  for (var i = 0; i < (records || []).length; i++) {
+    var rec = records[i] || {};
+    var id = String(rec.id || rec["CRM ID"] || "").trim();
+    var tk = String(rec.ticket || rec["Ticket"] || "").trim();
+    if (!id && !tk) continue;
+    list.push({ id: id, ticket: tk });
+    if (id) idSet[id] = 1;
+    if (tk) tkSet[tk] = 1;
+  }
+  if (!list.length) return 0;
+
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var idCol = head.indexOf("CRM ID") + 1;
+  var tkCol = head.indexOf("Ticket") + 1;
+  var last = sh.getLastRow();
+  var rowsToDelete = [];
+  var foundById = {}, foundByTk = {};
+  if (last > 1 && (idCol > 0 || tkCol > 0)) {
+    var maxCol = Math.max(idCol, tkCol);
+    var vals = sh.getRange(2, 1, last - 1, maxCol).getValues();
+    for (var r = vals.length - 1; r >= 0; r--) {
+      var rid = idCol > 0 ? String(vals[r][idCol - 1] || "").trim() : "";
+      var rtk = tkCol > 0 ? String(vals[r][tkCol - 1] || "").trim() : "";
+      if ((rid && idSet[rid]) || (rtk && tkSet[rtk])) {
+        rowsToDelete.push(r + 2);
+        if (rid) foundById[rid] = { id: rid, ticket: rtk };
+        if (rtk) foundByTk[rtk] = { id: rid, ticket: rtk };
+      }
+    }
+    for (var d = 0; d < rowsToDelete.length; d++) {
+      sh.deleteRow(rowsToDelete[d]);
+    }
+  }
+
+  var tombstones = [];
+  for (var k = 0; k < list.length; k++) {
+    var want = list[k];
+    var hit = (want.id && foundById[want.id]) || (want.ticket && foundByTk[want.ticket]) || null;
+    tombstones.push({
+      id: want.id || (hit ? hit.id : ""),
+      ticket: want.ticket || (hit ? hit.ticket : "")
+    });
+  }
+  addDeletedTombstones(delSh, tombstones, by);
+  return rowsToDelete.length;
 }
 
 /* ---------------------------- Accounts tab ---------------------------- */
