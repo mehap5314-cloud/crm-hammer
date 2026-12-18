@@ -15,6 +15,23 @@ var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch"
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
 var DELETED_COLUMNS = ["CRM ID","Ticket","Deleted At","Deleted By","Updated At"];
 var LIVE_REV_KEY = "crmh_live_rev";
+var CLEARED_KEY = "crmh_cleared_at";
+
+/* Server time of the last "wipe everything" (v8). Clients that pull after a
+   wipe clear their local data; stale uploads older than this marker are
+   ignored so an offline device cannot bring erased complaints back. */
+function clearedAt() {
+  try {
+    return String(PropertiesService.getScriptProperties().getProperty(CLEARED_KEY) || "");
+  } catch (err) {
+    return "";
+  }
+}
+
+function timeMs(v) {
+  var t = Date.parse(String(v == null ? "" : v));
+  return isNaN(t) ? 0 : t;
+}
 
 /* A tiny change marker kept in Apps Script cache. Every write to CRM-Live
    bumps it; each employee's app checks this cheap key every few seconds and
@@ -38,7 +55,7 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
-    if (p.action === "rev") return json({ ok: true, v: 7, rev: liveRev() });
+    if (p.action === "rev") return json({ ok: true, v: 8, rev: liveRev() });
     if (p.action === "pull") {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var t = targetSheet(ss, p);
@@ -49,9 +66,9 @@ function doGet(e) {
         ensureDeletedHeader(dsh);
         gone = readDeleted(dsh);
       }
-      return json({ ok: true, v: 7, records: readAll(t.sh), deleted: gone, tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
+      return json({ ok: true, v: 8, records: readAll(t.sh), deleted: gone, clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
     }
-    return json({ ok: true, v: 7, msg: "CRM Hammer endpoint ready" });
+    return json({ ok: true, v: 8, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -70,7 +87,7 @@ function doPost(e) {
     if (action === "users") {
       var ush = usersSheet(ss);
       ensureUserHeader(ush);
-      return json({ ok: true, v: 7, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+      return json({ ok: true, v: 8, tab: USERS_SHEET_NAME, users: readUsers(ush) });
     }
     if (action === "saveUsers") {
       var lock = LockService.getScriptLock();
@@ -93,7 +110,7 @@ function doPost(e) {
       var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
       var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);
       return json({
-        ok: true, v: 7, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: 8, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
         rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
@@ -101,8 +118,32 @@ function doPost(e) {
         usersRows: ush2 ? Math.max(0, ush2.getLastRow() - 1) : 0,
         deletedTab: DELETED_SHEET_NAME,
         deletedRows: dsh2 ? Math.max(0, dsh2.getLastRow() - 1) : 0,
+        clearedAt: clearedAt(),
         rev: liveRev()
       });
+    }
+    if (action === "wipe") {
+      /* Erase every complaint from CRM-Live and CRM-Archive and clear the
+         tombstones. Other devices pick up `clearedAt` on their next pull and
+         clear their local copy; stale uploads older than the marker are
+         ignored by upsert/bulk. */
+      var lockWipe = LockService.getScriptLock();
+      lockWipe.waitLock(25000);
+      try {
+        var at = new Date().toISOString();
+        var liveSh = ss.getSheetByName(SHEET_NAME);
+        var liveN = 0;
+        if (liveSh) { ensureHeader(liveSh); liveN = wipeRows(liveSh); }
+        var arcSh = ss.getSheetByName(ARCHIVE_SHEET_NAME);
+        var arcN = wipeRows(arcSh);
+        var dshW = ss.getSheetByName(DELETED_SHEET_NAME);
+        if (dshW) { ensureDeletedHeader(dshW); writeDeletedRows(dshW, []); }
+        PropertiesService.getScriptProperties().setProperty(CLEARED_KEY, at);
+        bumpLiveRev();
+        return json({ ok: true, v: 8, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });
+      } finally {
+        lockWipe.releaseLock();
+      }
     }
     if (action === "delete") {
       var lockDel = LockService.getScriptLock();
@@ -112,7 +153,7 @@ function doPost(e) {
         ensureDeletedHeader(delSh);
         var removed = deleteMany(sh, delSh, body.records || [], body.by || "");
         if (!t.archive) bumpLiveRev();
-        return json({ ok: true, v: 7, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
+        return json({ ok: true, v: 8, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
       } finally {
         lockDel.releaseLock();
       }
@@ -124,6 +165,13 @@ function doPost(e) {
         var resSh = deletedSheet(ss);
         ensureDeletedHeader(resSh);
         var rrec = body.record || null;
+        var cutRes = t.archive ? "" : clearedAt();
+        var epochRes = String(body.epoch == null ? "" : body.epoch);
+        if (rrec && cutRes && epochRes !== cutRes) {
+          /* The device has not seen the latest global wipe yet: never
+             resurrect an old complaint from its trash. */
+          return json({ ok: true, v: 8, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });
+        }
         if (rrec) {
           /* Server-side timestamp keeps restore newer than the tombstone even
              when the restoring device's clock is a little off. */
@@ -131,9 +179,17 @@ function doPost(e) {
           rrec["Deleted"] = "";
         }
         removeDeleted(resSh, rrec ? [rrec] : []);
-        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null);
+        var skipRes = [];
+        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null, null, skipRes);
+        /* The ticket was reused by another complaint since this one was
+           deleted: bring it back under the fresh ticket the server picked. */
+        if (rrec && skipRes.length && skipRes[0].reason === "ticket" && skipRes[0].hint) {
+          rrec["Ticket"] = skipRes[0].hint;
+          skipRes = [];
+          nRes = upsertMany(sh, [rrec], !t.archive, null, null, skipRes);
+        }
         if (!t.archive) bumpLiveRev();
-        return json({ ok: true, v: 7, restored: nRes, tab: sh.getName() });
+        return json({ ok: true, v: 8, restored: nRes, ticket: rrec ? String(rrec["Ticket"] || "") : "", tab: sh.getName() });
       } finally {
         lockRes.releaseLock();
       }
@@ -144,11 +200,20 @@ function doPost(e) {
       try {
         var recs = action === "upsert" ? [body.record] : (body.records || []);
         var tomb = t.archive ? null : deletedIndex(deletedSheet(ss));
-        var nWrite = upsertMany(sh, recs, !t.archive, tomb);
+        /* Old queued edits from before a global wipe must not reappear. A
+           device that has already pulled the wipe marker (epoch matches) may
+           write anything, including re-imported historical rows with old
+           timestamps. A device with an old epoch can only add records newer
+           than the wipe. */
+        var cut = t.archive ? "" : clearedAt();
+        var epoch = String(body.epoch == null ? "" : body.epoch);
+        var notBefore = (cut && epoch !== cut) ? cut : null;
+        var skipLog = [];
+        var nWrite = upsertMany(sh, recs, !t.archive, tomb, notBefore, skipLog);
         /* Only live CRM writes bump the marker; archive uploads do not need to
            trigger every employee's live view to re-read CRM-Live. */
         if (!t.archive) bumpLiveRev();
-        return json({ ok: true, rows: action === "upsert" ? 1 : nWrite, tab: sh.getName() });
+        return json({ ok: true, v: 8, rows: action === "upsert" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });
       } finally {
         lock2.releaseLock();
       }
@@ -210,36 +275,58 @@ function ensureHeader(sh) {
   }
 }
 
-function upsert(sh, rec) { upsertMany(sh, [rec], true); }
+function upsert(sh, rec) { upsertMany(sh, [rec], true, null, null); }
+
+/* Deletes all data rows below the header row of a sheet. */
+function wipeRows(sh) {
+  if (!sh) return 0;
+  var n = Math.max(0, sh.getLastRow() - 1);
+  if (n > 0) sh.deleteRows(2, n);
+  return n;
+}
 
 /* One read of the ID/Ticket columns, then a single append write for all new
    rows (plus grouped writes for existing rows). Keeps 300-record bulk imports
    well under the Apps Script execution limit. Archive rows match by CRM ID
    only: old sheets reuse ticket numbers. */
-function upsertMany(sh, recs, matchTicket, tombstones) {
+function upsertMany(sh, recs, matchTicket, tombstones, notBefore, skipLog) {
   if (!recs || !recs.length) return 0;
   if (matchTicket == null) matchTicket = true;
+  var cutMs = notBefore ? timeMs(notBefore) : 0;
   var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   var last = sh.getLastRow();
   var keyCol = head.indexOf("CRM ID") + 1;
   var ticketCol = head.indexOf("Ticket") + 1;
-  var idMap = {}, tkMap = {};
+  var idMap = {}, tkMap = {}, rowId = {}, tkMax = 0;
+  function numTk(t) { var m = String(t == null ? "" : t).trim().match(/^(\d+)$/); return m ? Number(m[1]) : 0; }
   if (last > 1) {
     if (keyCol > 0) {
       var ids = sh.getRange(2, keyCol, last - 1, 1).getValues();
       for (var i = 0; i < ids.length; i++) {
         var k = String(ids[i][0] || "").trim();
-        if (k && !idMap[k]) idMap[k] = i + 2;
+        if (k) { rowId[i + 2] = k; if (!idMap[k]) idMap[k] = i + 2; }
       }
     }
     if (matchTicket && ticketCol > 0) {
       var tks = sh.getRange(2, ticketCol, last - 1, 1).getValues();
       for (var j = 0; j < tks.length; j++) {
         var t = String(tks[j][0] || "").trim();
-        if (t && !tkMap[t]) tkMap[t] = j + 2;
+        if (t) {
+          if (!tkMap[t]) tkMap[t] = j + 2;
+          var nt = numTk(t);
+          if (nt > tkMax) tkMax = nt;
+        }
       }
     }
   }
+  if (tombstones) {
+    for (var dt in tombstones.tickets) {
+      var dn = numTk(dt);
+      if (dn > tkMax) tkMax = dn;
+    }
+  }
+  /* Next ticket number that is free both in CRM-Live and in CRM-Deleted. */
+  function freshTk() { tkMax++; return String(tkMax); }
   var appends = [], updates = [];
   for (var r = 0; r < recs.length; r++) {
     var rec = recs[r];
@@ -248,9 +335,45 @@ function upsertMany(sh, recs, matchTicket, tombstones) {
     var tk = String(rec["Ticket"] || "").trim();
     /* A record that was deleted on another device must not be resurrected by
        an old copy still queued on this device. Restores use action=restore,
-       which removes the tombstone before writing the row. */
-    if (tombstones && ((id && tombstones.ids[id]) || (tk && tombstones.tickets[tk]))) continue;
-    var row = (id && idMap[id]) || (matchTicket && tk && tkMap[tk]) || 0;
+       which removes the tombstone before writing the row. The skip reason is
+       returned so the app can tell a deleted complaint ("tombstone") from a
+       brand-new complaint whose auto ticket collides with a deleted one
+       ("ticket") and assign a fresh ticket instead of losing the save. */
+    if (tombstones) {
+      var hitId = id && tombstones.ids[id];
+      var hitTk = tk && tombstones.tickets[tk];
+      if (hitId || hitTk) {
+        if (skipLog) {
+          var skT = { id: id, ticket: tk, reason: hitId ? "tombstone" : "ticket" };
+          if (!hitId) skT.hint = freshTk();
+          skipLog.push(skT);
+        }
+        continue;
+      }
+    }
+    /* Stale offline copy from before the last global wipe: ignore it. */
+    if (cutMs) {
+      var recMs = timeMs(rec["Updated At"] || rec["Created At"] || "");
+      if (!recMs || recMs <= cutMs) {
+        if (skipLog) skipLog.push({ id: id, ticket: tk, reason: "old" });
+        continue;
+      }
+    }
+    var row = (id && idMap[id]) || 0;
+    if (!row && matchTicket && tk && tkMap[tk]) {
+      var owner = rowId[tkMap[tk]] || "";
+      /* The ticket belongs to a different live complaint (two devices can
+         generate the same auto ticket after a wipe, or tickets were typed
+         twice). Never overwrite that complaint: report the collision so the
+         device picks the fresh ticket from `hint` and uploads it again.
+         Imported rows and legacy sheet rows without a CRM ID still match by
+         ticket so re-imports keep updating the same row. */
+      if (owner && owner !== id && !rec.__byTicket) {
+        if (skipLog) skipLog.push({ id: id, ticket: tk, reason: "ticket", hint: freshTk() });
+        continue;
+      }
+      row = tkMap[tk];
+    }
     var line = [];
     for (var c = 0; c < head.length; c++) {
       var h = String(head[c] || "");
@@ -258,11 +381,16 @@ function upsertMany(sh, recs, matchTicket, tombstones) {
     }
     if (row) {
       updates.push({ row: row, line: line });
+      if (id) { rowId[row] = id; if (!idMap[id]) idMap[id] = row; }
     } else {
       appends.push(line);
       var newRow = last + appends.length;
-      if (id) idMap[id] = newRow;
-      if (matchTicket && tk) tkMap[tk] = newRow;
+      if (id) { idMap[id] = newRow; rowId[newRow] = id; }
+      if (matchTicket && tk) {
+        tkMap[tk] = newRow;
+        var an = numTk(tk);
+        if (an > tkMax) tkMax = an;
+      }
     }
   }
   if (appends.length) sh.getRange(last + 1, 1, appends.length, head.length).setValues(appends);
@@ -490,7 +618,8 @@ function ensureUserHeader(sh) {
 }
 
 function userTimeCell(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
+  /* GMT + trailing Z so Date cells compare correctly with client ISO times. */
+  if (v instanceof Date) return Utilities.formatDate(v, "GMT", "yyyy-MM-dd'T'HH:mm:ss'Z'");
   return String(v == null ? "" : v).trim();
 }
 
