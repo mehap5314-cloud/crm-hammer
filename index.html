@@ -529,7 +529,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -2056,7 +2056,7 @@ function updateSyncPill() {
 
 /* ============================ Navigation ================================ */
 function navigate(view) {
-  if ((view === 'dashboard' || view === 'daily') && !can('dashboard')) view = 'complaints';
+  if (view === 'dashboard' && !can('dashboard')) view = 'complaints';
   if (['users', 'settings'].indexOf(view) >= 0 && !can(view)) view = 'complaints';
   if (view === 'trash' && !can('restore')) view = 'complaints';
   if (view === 'import' && !can('import')) view = 'complaints';
@@ -2087,13 +2087,14 @@ function renderAll() {
   $('#langBtnTxt').textContent = state.lang === 'ar' ? 'EN' : 'ع';
   $$('#mainTabs .tab[data-admin]').forEach((b) => b.classList.toggle('hidden', !can(b.dataset.nav)));
   $$('#mainTabs .tab').forEach((b) => {
-    if (b.dataset.nav === 'dashboard' || b.dataset.nav === 'daily') b.classList.toggle('hidden', !can('dashboard'));
+    if (b.dataset.nav === 'dashboard') b.classList.toggle('hidden', !can('dashboard'));
     if (b.dataset.nav === 'import' && !can('import')) b.classList.add('hidden');
     if (b.dataset.nav === 'trash' && !can('restore')) b.classList.add('hidden');
     if (b.dataset.nav === 'audit' && !can('audit')) b.classList.add('hidden');
   });
-  /* Employees (agent role) never see or land on the dashboard or daily report. */
-  if ((state.view === 'dashboard' || state.view === 'daily') && !can('dashboard')) {
+  /* Employees (agent role) never see or land on the dashboard. The daily
+     report is available to every role. */
+  if (state.view === 'dashboard' && !can('dashboard')) {
     state.view = 'complaints';
     $$('#mainTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === 'complaints'));
     $$('.view').forEach((v) => v.classList.add('hidden'));
@@ -2437,7 +2438,6 @@ function dailyPrintDoc(d) {
     dailySheetCSS() + '\n' + printBase + '</style></head><body>' + dailySheetHTML(d, false) + '</body></html>';
 }
 function renderDaily() {
-  if (!can('dashboard')) return;
   const el = $('#view-daily');
   if (!el) return;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(state.dailyDate || '')) ? state.dailyDate : todayISO();
