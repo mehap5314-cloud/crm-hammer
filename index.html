@@ -537,7 +537,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.6.3';
+const APP_VERSION = '1.6.4';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -579,7 +579,7 @@ const DICT = {
     'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.exc48h':'48 ساعة','form.excWeek':'أسبوع','form.excMonth':'شهر','form.excManual':'اختيار يوم','form.excQuickHint':'اختار مدة جاهزة أو حدّد التاريخ بنفسك.','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.closedDateAuto':'تم تسجيل تاريخ الإغلاق تلقائياً: {d}','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.dupHint':'اضغط على أي شكوى لفتحها وتعديلها','form.dupOpen':'فتح الشكوى للتعديل','form.dupLeave':'سيتم فتح الشكوى السابقة وقفل النموذج الحالي. متابعة؟','form.dupIssueNone':'بدون كود','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
     'status.Pending':'قيد الانتظار','status.Pending 48H':'انتظار +48س','status.Escalated':'مُصعّدة','status.Closed':'مغلقة',
     'trash.title':'المحذوفات','trash.sub':'الشكاوى المحذوفة يمكن استرجاعها','trash.empty':'سلة المحذوفات فارغة','trash.deletedAt':'تاريخ الحذف','trash.deletedBy':'حذفها','trash.purgeWarn':'سيتم حذف الشكوى نهائياً ولا يمكن استرجاعها. متأكد؟','trash.restored':'تم استرجاع الشكوى','trash.purged':'تم الحذف نهائياً',
-    'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس الشكوى)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…','import.year':'سنة الشيت (للتواريخ بدون سنة)','import.order':'ترتيب التاريخ في الملف','import.dmy':'يوم / شهر','import.mdy':'شهر / يوم','import.swap':'عكس اليوم والشهر في خلايا التواريخ','import.dateHint':'راجع عمود التاريخ في المعاينة قبل البدء — خصوصاً لو الشيت مسجّل يوم/شهر.','import.progress':'جارٍ الحفظ… {a} من {n}','import.sync':'تم الاستيراد — جارٍ رفع {n} شكوى للشيت في الخلفية','import.noIdb':'التخزين المؤقت محدود — افتح التطبيق في نافذة عادية عشان الاستيراد الكبير يتحفظ كامل.','import.headerless':'لم يتم العثور على صف عناوين — تم تخمين الأعمدة بترتيب شيت 2026 (Start Call أولاً). راجع المطابقة أدناه.','import.mapManual':'مطابقة الأعمدة يدوياً','import.mapHint':'اختر اسم الحقل المقابل لكل عمود — أي تغيير يعيد قراءة التواريخ فوراً.','import.sample':'مثال','import.field':'الحقل','import.dupMode':'مفتاح كشف التكرار','import.dup_phone_date':'الموبايل + التاريخ','import.dup_phone_date_code':'الموبايل + التاريخ + كود المشكلة','import.dup_phone_date_desc':'الموبايل + التاريخ + الوصف','import.dup_phone':'الموبايل فقط (أقصى تشديد)','import.dup_ticket':'التكت فقط','import.dupBreak':'موجود عندك: {a} · مكرر داخل الملف: {b}','import.dupChipExisting':'موجود','import.dupChipFile':'بالملف','import.dupCol':'مكرر؟','import.dupNone':'—','import.dupHint':'التكرار بيتكشف بنفس الموبايل + نفس تاريخ الشكوى (أو المفتاح اللي تختاره). الصفوف دي بتتخطى تلقائيًا ومش بتتحفظ.','import.clearFile':'مسح الملف واختيار ملف آخر','import.clearDone':'تم مسح الملف — تقدر ترفع ملف تاني','import.failed':'حصلت مشكلة أثناء الحفظ — الملف لسه في المعاينة. تقدر تمسحه وتنزل ملف تاني، أو تجرب «بدء الاستيراد» تاني.','import.cancelling':'جارٍ إلغاء الاستيراد…','import.cancelled':'تم إلغاء الاستيراد — اتحفظ {n} شكوى لحد دلوقتي','import.partial':'تم الحفظ جزئياً — راجع الشكاوى قبل ما ترفع ملف تاني.','import.allDup':'كل الصفوف في الملف موجودة بالفعل أو مكررة — مفيش جديد يتضاف.',
+    'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس الشكوى)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…','import.year':'سنة الشيت (للتواريخ بدون سنة)','import.order':'ترتيب التاريخ في الملف','import.dmy':'يوم / شهر','import.mdy':'شهر / يوم','import.swap':'عكس اليوم والشهر في خلايا التواريخ','import.dateHint':'راجع عمود التاريخ في المعاينة قبل البدء — خصوصاً لو الشيت مسجّل يوم/شهر.','import.autoPrevYear':'اكتشاف الشكاوى المرحّلة من السنة السابقة تلقائياً','import.autoPrevHint':'الشكاوى القديمة (مثلاً 2025) اللي تاريخها من غير سنة بتتحدد من تاريخ الإغلاق أو ترتيب الصفوف وتتسجل بالسنة السابقة بدل سنة الشيت.','import.prevYearDetected':'تم اكتشاف {n} شكوى بتاريخ السنة السابقة ({y}) تلقائياً.','import.progress':'جارٍ الحفظ… {a} من {n}','import.sync':'تم الاستيراد — جارٍ رفع {n} شكوى للشيت في الخلفية','import.noIdb':'التخزين المؤقت محدود — افتح التطبيق في نافذة عادية عشان الاستيراد الكبير يتحفظ كامل.','import.headerless':'لم يتم العثور على صف عناوين — تم تخمين الأعمدة بترتيب شيت 2026 (Start Call أولاً). راجع المطابقة أدناه.','import.mapManual':'مطابقة الأعمدة يدوياً','import.mapHint':'اختر اسم الحقل المقابل لكل عمود — أي تغيير يعيد قراءة التواريخ فوراً.','import.sample':'مثال','import.field':'الحقل','import.dupMode':'مفتاح كشف التكرار','import.dup_phone_date':'الموبايل + التاريخ','import.dup_phone_date_code':'الموبايل + التاريخ + كود المشكلة','import.dup_phone_date_desc':'الموبايل + التاريخ + الوصف','import.dup_phone':'الموبايل فقط (أقصى تشديد)','import.dup_ticket':'التكت فقط','import.dupBreak':'موجود عندك: {a} · مكرر داخل الملف: {b}','import.dupChipExisting':'موجود','import.dupChipFile':'بالملف','import.dupCol':'مكرر؟','import.dupNone':'—','import.dupHint':'التكرار بيتكشف بنفس الموبايل + نفس تاريخ الشكوى (أو المفتاح اللي تختاره). الصفوف دي بتتخطى تلقائيًا ومش بتتحفظ.','import.clearFile':'مسح الملف واختيار ملف آخر','import.clearDone':'تم مسح الملف — تقدر ترفع ملف تاني','import.failed':'حصلت مشكلة أثناء الحفظ — الملف لسه في المعاينة. تقدر تمسحه وتنزل ملف تاني، أو تجرب «بدء الاستيراد» تاني.','import.cancelling':'جارٍ إلغاء الاستيراد…','import.cancelled':'تم إلغاء الاستيراد — اتحفظ {n} شكوى لحد دلوقتي','import.partial':'تم الحفظ جزئياً — راجع الشكاوى قبل ما ترفع ملف تاني.','import.allDup':'كل الصفوف في الملف موجودة بالفعل أو مكررة — مفيش جديد يتضاف.',
     'audit.title':'سجل النشاط','audit.sub':'كل إنشاء وتعديل وحذف مسجّل هنا','audit.when':'الوقت','audit.who':'المستخدم','audit.action':'الإجراء','audit.ticket':'التكت','audit.details':'التفاصيل','audit.empty':'لا يوجد نشاط بعد','audit.all':'كل الإجراءات',
     'users.title':'المستخدمون','users.sub':'إدارة الحسابات والصلاحيات','users.name':'الاسم','users.username':'اسم المستخدم','users.role':'الصلاحية','users.active':'نشط','users.actions':'إجراءات','users.new':'مستخدم جديد','users.pass':'كلمة المرور','users.passHint':'8 أحرف على الأقل','users.exists':'اسم المستخدم مستخدم بالفعل','users.saved':'تم حفظ المستخدم','users.selfDelete':'لا يمكنك حذف حسابك الحالي','users.inactive':'موقوف','users.reset':'كلمة مرور جديدة','users.created':'تاريخ الإنشاء','users.lastLogin':'آخر دخول',
     'settings.title':'الإعدادات','settings.sub':'المزامنة والنسخ الاحتياطي والمظهر','settings.general':'عام','settings.lang':'اللغة الافتراضية','settings.theme':'الوضع الليلي','settings.pageSize':'عدد الصفوف بالصفحة','settings.arabic':'العربية','settings.english':'English','settings.sheet':'مزامنة Google Sheet','settings.sheetUrl':'رابط Apps Script (ينتهي بـ /exec)','settings.sheetToken':'رمز الحماية (Token)','settings.sheetHint':'اتبع الخطوات في README ثم الصق الرابط هنا. المزامنة تعمل تلقائياً بعد كل حفظ، والتحديث المباشر بيظهر شكاوى أي موظف لباقي الفريق خلال ثوانٍ.','settings.sheetTest':'اختبار الاتصال','settings.sheetOk':'الاتصال ناجح — الشيت: {s}','settings.sheetFail':'فشل الاتصال: {e}','settings.tokenLen':'طول الرمز المحفوظ: {n} حرف','settings.diagToken':'الرمز غير مطابق. الرمز في التطبيق لازم يكون حرفاً بحرف زي سطر var TOKEN في Apps Script (بدون مسافات أو علامات اقتباس). وبعد أي تعديل في الكود: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.diagOldDeploy':'السكربت المنشور على الإنترنت لسه النسخة القديمة (اللي فيها TOKEN الافتراضي). لازم تنشر نسخة جديدة: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy. لو ده أول نشر: Deploy ← New deployment.','settings.diagHtml':'الرابط بيرجّع صفحة تسجيل دخول جوجل بدل JSON. السبب: النشر مش Anyone، أو الرابط مش Web app URL. تأكد من Deploy ← Manage deployments ← Who has access: Anyone، وانسخ رابط Web app (مش رابط /dev).','settings.diagNoJson':'الرد مش JSON: {e}','settings.diagOldScript':'السكربت المنشور قديم ومش فيه أوامر المزامنة الحالية. الصق كود Code.gs مرة أخرى ثم Deploy ← New version.','settings.diagNoTab':'الشيت أو التاب مش موجود. تأكد إن الاسم في SHEET_NAME مطابق لاسم التاب عندك.','settings.diagNet':'تعذّر الوصول للرابط: {e} — راجع الإنترنت وصحة الرابط.','settings.noProtection':'الاتصال ناجح لكن السكربت منشور بدون حماية: TOKEN فاضي. حطّ رمزاً طويلاً في سطر var TOKEN ثم انشر New version.','settings.lenMismatch':'الاتصال ناجح، لكن طول الرمز في التطبيق ({a}) مختلف عن طوله في السكربت ({b}). الأفضل تتأكد إنه نفس الرمز بالظبط.','settings.needBulk':'مزامنة {n} شكوى مرة واحدة محتاجة تحديث سكربت المزامنة أولاً: الصق كود Code.gs الجديد ثم Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy.','settings.pending':'{n} بانتظار المزامنة','settings.pull':'سحب من الشيت','settings.pulled':'تم سحب {n} شكوى','settings.pullHint':'اسحب أحدث البيانات من الشيت لمشاركة الشكاوى بين الأجهزة.','settings.syncNow':'مزامنة الآن','settings.synced':'تمت مزامنة {n} شكوى','settings.data':'النسخ الاحتياطي','settings.exportJson':'تصدير نسخة (JSON)','settings.importJson':'استعادة نسخة','settings.backupHint':'ملف JSON واحد يحتوي الشكاوى والسجل والمستخدمين والإعدادات — احفظه في مكان آمن.','users.deleteConfirm':'سيتم حذف حساب المستخدم نهائياً. متابعة؟','settings.danger':'منطقة الخطر','settings.wipe':'مسح كل البيانات','settings.wipeConfirm':'سيتم مسح كل الشكاوى والسجل نهائياً من هذا الجهاز. اكتب DELETE للتأكيد:','settings.wipeConfirmGlobal':'سيتم مسح كل الشكاوى والأرشيف والسجل نهائياً من Google Sheet (CRM-Live و CRM-Archive) ومن كل الأجهزة المتصلة. اكتب DELETE للتأكيد:','settings.wipedAll':'تم مسح كل الشكاوى من الشيت ومن كل الأجهزة.','settings.about':'عن التطبيق','settings.appsScript':'كود Apps Script','settings.copyCode':'نسخ الكود','settings.copied':'تم النسخ','settings.dedup':'فحص التكرار','settings.dedupHint':'يكشف الشكاوى المكررة في الشكاوى الحالية (الأرشيف منفصل) بالمفتاح اللي تختاره — الافتراضي هو المفتاح الخماسي: النتيجة النهائية + الوصف + كود المشكلة + نوع الموبايل + رقم الموبايل. بيحتفظ بالنسخة الأكثر اكتمالًا وينقل الزيادات للسلة.','settings.dedupRun':'افحص التكرار','settings.dedupMode':'مفتاح الفحص','dedup.title':'الشكاوى المكررة','dedup.groups':'{g} مجموعة · {n} زيادة','dedup.groupsChip':'{g} مجموعة فيها تكرار','dedup.extraChip':'{n} شكوى زيادة','dedup.hint':'هيتم الاحتفاظ بالنسخة الأكثر اكتمالًا في كل مجموعة، ونقل أي بيانات ناقصة من الزيادات إليها، ثم نقل الباقي إلى السلة (تقدر ترجّعه من السلة في أي وقت).','dedup.keep':'القرار','dedup.keepChip':'يُحتفظ','dedup.removeChip':'للسلة','dedup.apply':'نقل الزيادات للسلة','dedup.done':'تم نقل {n} شكوى مكررة إلى السلة','dedup.none':'مفيش شكاوى مكررة بالمفتاح ده 🎉','dedup.more':'بيعرض أول {s} مجموعة من {g} — التنظيف بيشمل الكل.','dedup.needPerm':'فحص التكرار متاح للمدير فقط.','settings.restoreMode':'طريقة الاستعادة','settings.merge':'دمج','settings.replace':'استبدال كامل','settings.restored':'تمت الاستعادة ({n} شكوى)','settings.storage':'التخزين','settings.storageVal':'{n} شكوى · {h}','settings.logoutAll':'خروج من كل الأجهزة',
@@ -620,7 +620,7 @@ const DICT = {
     'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.exc48h':'48 hours','form.excWeek':'1 week','form.excMonth':'1 month','form.excManual':'Pick a day','form.excQuickHint':'Pick a ready-made duration or choose the date yourself.','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.closedDateAuto':'Closing date was auto-filled: {d}','form.dup':'{n} previous complaint(s) use the same phone number.','form.dupHint':'Click any complaint to open and edit it','form.dupOpen':'Open complaint for editing','form.dupLeave':'This opens the previous complaint and closes the current form. Continue?','form.dupIssueNone':'No code','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
     'status.Pending':'Pending','status.Pending 48H':'Pending 48H','status.Escalated':'Escalated','status.Closed':'Closed',
     'trash.title':'Trash','trash.sub':'Deleted complaints can be restored','trash.empty':'Trash is empty','trash.deletedAt':'Deleted at','trash.deletedBy':'Deleted by','trash.purgeWarn':'This will permanently delete the complaint. Continue?','trash.restored':'Complaint restored','trash.purged':'Deleted permanently',
-    'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same complaint)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…','import.year':'Sheet year (dates without a year)','import.order':'Date order in the file','import.dmy':'Day / Month','import.mdy':'Month / Day','import.swap':'Swap day and month in date cells','import.dateHint':'Check the date column in the preview before starting — especially for day/month sheets.','import.progress':'Saving… {a} of {n}','import.sync':'Imported — uploading {n} complaint(s) to the sheet in the background','import.noIdb':'Temporary storage is limited — open the app in a normal window so a large import is fully saved.','import.headerless':'No header row found — columns were guessed with the 2026 sheet order (Start Call first). Check the mapping below.','import.mapManual':'Map columns manually','import.mapHint':'Pick the matching field for each column — any change re-reads the dates instantly.','import.sample':'Sample','import.field':'Field','import.dupMode':'Duplicate detection key','import.dup_phone_date':'Phone + date','import.dup_phone_date_code':'Phone + date + issue code','import.dup_phone_date_desc':'Phone + date + description','import.dup_phone':'Phone only (strictest)','import.dup_ticket':'Ticket only','import.dupBreak':'Already in CRM: {a} · repeated in file: {b}','import.dupChipExisting':'Existing','import.dupChipFile':'In file','import.dupCol':'Duplicate?','import.dupNone':'—','import.dupHint':'Duplicates are detected by the same phone + same complaint date (or the key you choose). Those rows are skipped automatically and are not saved.','import.clearFile':'Remove file & choose another','import.clearDone':'File cleared — you can upload another one','import.failed':'Something went wrong while saving — the file is still in the preview. You can remove it and upload another file, or try Start import again.','import.cancelling':'Cancelling the import…','import.cancelled':'Import cancelled — {n} complaint(s) were saved so far','import.partial':'Saved partially — review the complaints before uploading another file.','import.allDup':'All rows in this file already exist or are duplicates — nothing new to add.',
+    'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same complaint)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…','import.year':'Sheet year (dates without a year)','import.order':'Date order in the file','import.dmy':'Day / Month','import.mdy':'Month / Day','import.swap':'Swap day and month in date cells','import.dateHint':'Check the date column in the preview before starting — especially for day/month sheets.','import.autoPrevYear':'Auto-detect complaints carried over from the previous year','import.autoPrevHint':'Old complaints (e.g. 2025) with dates that have no year are detected from their closing date or the row order and saved with the previous year instead of the sheet year.','import.prevYearDetected':'{n} complaint(s) with dates in the previous year ({y}) were detected automatically.','import.progress':'Saving… {a} of {n}','import.sync':'Imported — uploading {n} complaint(s) to the sheet in the background','import.noIdb':'Temporary storage is limited — open the app in a normal window so a large import is fully saved.','import.headerless':'No header row found — columns were guessed with the 2026 sheet order (Start Call first). Check the mapping below.','import.mapManual':'Map columns manually','import.mapHint':'Pick the matching field for each column — any change re-reads the dates instantly.','import.sample':'Sample','import.field':'Field','import.dupMode':'Duplicate detection key','import.dup_phone_date':'Phone + date','import.dup_phone_date_code':'Phone + date + issue code','import.dup_phone_date_desc':'Phone + date + description','import.dup_phone':'Phone only (strictest)','import.dup_ticket':'Ticket only','import.dupBreak':'Already in CRM: {a} · repeated in file: {b}','import.dupChipExisting':'Existing','import.dupChipFile':'In file','import.dupCol':'Duplicate?','import.dupNone':'—','import.dupHint':'Duplicates are detected by the same phone + same complaint date (or the key you choose). Those rows are skipped automatically and are not saved.','import.clearFile':'Remove file & choose another','import.clearDone':'File cleared — you can upload another one','import.failed':'Something went wrong while saving — the file is still in the preview. You can remove it and upload another file, or try Start import again.','import.cancelling':'Cancelling the import…','import.cancelled':'Import cancelled — {n} complaint(s) were saved so far','import.partial':'Saved partially — review the complaints before uploading another file.','import.allDup':'All rows in this file already exist or are duplicates — nothing new to add.',
     'audit.title':'Activity log','audit.sub':'Every create, update and delete is recorded','audit.when':'When','audit.who':'User','audit.action':'Action','audit.ticket':'Ticket','audit.details':'Details','audit.empty':'No activity yet','audit.all':'All actions',
     'users.title':'Users','users.sub':'Manage accounts and permissions','users.name':'Name','users.username':'Username','users.role':'Role','users.active':'Active','users.actions':'Actions','users.new':'New user','users.pass':'Password','users.passHint':'At least 8 characters','users.exists':'Username already exists','users.saved':'User saved','users.selfDelete':'You cannot delete your own account','users.inactive':'Disabled','users.reset':'New password','users.created':'Created','users.lastLogin':'Last login',
     'settings.title':'Settings','settings.sub':'Sync, backup and appearance','settings.general':'General','settings.lang':'Default language','settings.theme':'Dark mode','settings.pageSize':'Rows per page','settings.arabic':'العربية','settings.english':'English','settings.sheet':'Google Sheet sync','settings.sheetUrl':'Apps Script URL (ends with /exec)','settings.sheetToken':'Security token','settings.sheetHint':'Follow the README steps then paste the URL here. Sync runs automatically after each save, and live updates show complaints logged by any employee to the whole team within seconds.','settings.sheetTest':'Test connection','settings.sheetOk':'Connected - sheet: {s}','settings.sheetFail':'Connection failed: {e}','settings.tokenLen':'Saved token length: {n} characters','settings.diagToken':'Token mismatch. The token in the app must match var TOKEN in Apps Script exactly (no spaces or quotes). After any code change: Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.diagOldDeploy':'The deployment is still running the old code (with the default TOKEN). Publish a new version: Deploy > Manage deployments > pencil > Version: New version > Deploy. First time only: Deploy > New deployment.','settings.diagHtml':'The URL returns a Google sign-in page instead of JSON. The deployment is not set to Anyone, or the URL is not a Web app URL. Check Deploy > Manage deployments > Who has access: Anyone, and copy the Web app URL (not the /dev URL).','settings.diagNoJson':'Response is not JSON: {e}','settings.diagOldScript':'The deployed script is outdated and lacks the current sync actions. Paste Code.gs again, then Deploy > New version.','settings.diagNoTab':'Sheet or tab not found. Make sure SHEET_NAME matches your tab name.','settings.diagNet':'Could not reach the URL: {e} - check the internet connection and the URL.','settings.noProtection':'Connected, but the script is published with no protection: TOKEN is empty. Set a long token in var TOKEN, then Deploy > New version.','settings.lenMismatch':'Connected, but the app token length ({a}) differs from the script token length ({b}). Make sure both are exactly the same value.','settings.needBulk':'Syncing {n} complaints at once needs the updated sync script: paste the new Code.gs, then Deploy > Manage deployments > pencil > Version: New version > Deploy.','settings.pending':'{n} waiting to sync','settings.pull':'Pull from sheet','settings.pulled':'Pulled {n} complaints','settings.pullHint':'Pull the latest data from the sheet to share complaints across devices.','settings.syncNow':'Sync now','settings.synced':'Synced {n} complaints','settings.data':'Backup','settings.exportJson':'Export backup (JSON)','settings.importJson':'Restore backup','settings.backupHint':'One JSON file with complaints, history, users and settings — keep it somewhere safe.','users.deleteConfirm':'This user account will be permanently deleted. Continue?','settings.danger':'Danger zone','settings.wipe':'Erase all data','settings.wipeConfirm':'All complaints and history will be erased from this device. Type DELETE to confirm:','settings.wipeConfirmGlobal':'All complaints, archive and history will be permanently erased from the Google Sheet (CRM-Live and CRM-Archive) and from every connected device. Type DELETE to confirm:','settings.wipedAll':'All complaints were erased from the sheet and from every device.','settings.about':'About','settings.appsScript':'Apps Script code','settings.copyCode':'Copy code','settings.copied':'Copied','settings.dedup':'Duplicate check','settings.dedupHint':'Finds duplicates in the live complaints (the archive is separate) using the key you choose — the default is the five-field key: final conclusion + description + issue code + mobile type + phone. Keeps the most complete copy and moves extras to Trash.','settings.dedupRun':'Scan for duplicates','settings.dedupMode':'Detection key','dedup.title':'Duplicate complaints','dedup.groups':'{g} groups · {n} extra','dedup.groupsChip':'{g} duplicate groups','dedup.extraChip':'{n} extra complaint(s)','dedup.hint':'The most complete copy in each group is kept, any missing data from the extras is copied into it, then the rest are moved to Trash (you can restore them any time).','dedup.keep':'Keep','dedup.keepChip':'KEEP','dedup.removeChip':'TO TRASH','dedup.apply':'Move extras to Trash','dedup.done':'{n} duplicate complaint(s) moved to Trash','dedup.none':'No duplicates found with this key 🎉','dedup.more':'Showing the first {s} of {g} groups — cleanup still covers all of them.','dedup.needPerm':'Only a manager or admin can scan for duplicates.','settings.restoreMode':'Restore mode','settings.merge':'Merge','settings.replace':'Replace all','settings.restored':'Restored ({n} complaints)','settings.storage':'Storage','settings.storageVal':'{n} complaints · {h}','settings.logoutAll':'Sign out everywhere',
@@ -4887,7 +4887,11 @@ async function handlePickedFile(file) {
       const ok = await ensureXLSX();
       if (!ok) return toast('SheetJS CDN unavailable', 'err');
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      /* Keep raw serial numbers (cellDates:false): SheetJS 0.18 turns them into
+         Date objects shifted by the device's historical timezone offset (e.g.
+         Cairo LMT), which moved every serial date one day back. normDateVal
+         converts serials itself in UTC, preserving the exact sheet date. */
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false });
       const ws = wb.Sheets[wb.SheetNames[0]];
       aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
     }
@@ -4941,7 +4945,95 @@ function normCodeVal(v) {
 }
 function importOpts() {
   const p = state.pendingImport || {};
-  return { order: p.order === 'mdy' ? 'mdy' : 'dmy', year: Number(p.year) || new Date().getFullYear(), swap: !!p.swap };
+  return { order: p.order === 'mdy' ? 'mdy' : 'dmy', year: Number(p.year) || new Date().getFullYear(), swap: !!p.swap, autoPrevYear: p.autoPrevYear !== false };
+}
+/* True when the raw cell itself carries a year (Date, Excel serial, yyyy-mm-dd
+   or dd/mm/yyyy). Cells like "28/12" depend on the sheet year and may be a
+   carry-over from the previous year. */
+function importRawHasYear(v) {
+  if (v instanceof Date) return !isNaN(v.getTime());
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return false;
+  if (isExcelDateCell(v)) return true;
+  if (/^\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}/.test(s)) return true;
+  if (/^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}$/.test(s)) return true;
+  return false;
+}
+function importDateMD(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? (+m[2]) * 100 + (+m[3]) : 0;
+}
+function importDateDow(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? (+m[1]) * 10000 + (+m[2]) * 100 + (+m[3]) : 0;
+}
+/* Carry-over complaints (for example 2025 complaints still pending when the
+   2026 sheet starts) often arrive with dates that have no year, so filling
+   every missing year with the sheet year turns them into future/incorrect
+   dates. Detect them without changing explicitly dated rows:
+   1) A missing-year Start Call later than its real Closing Date belongs to the
+      previous year (e.g. Start 28/12, Closing 2026-04-01 => Start 2025-12-28).
+   2) When there is no Closing Date, compare with nearby resolved rows: a
+      missing-year Start Call after the surrounding day/month is old too. */
+function inferImportCarryoverYears(drafts, opts) {
+  const sheetYear = Number(opts.year) || new Date().getFullYear();
+  const prevYear = sheetYear - 1;
+  const startMD = drafts.map((d) => importDateMD(d.startCall));
+  const years = drafts.map((d) => d.__noYearStart ? null : (parseInt(String(d.startCall || '').slice(0, 4), 10) || null));
+  const setYear = (i, y) => {
+    const d = drafts[i];
+    if (!d || !startMD[i]) return;
+    d.startCall = String(y) + String(d.startCall).slice(4);
+    // Dates we derived from Start Call earlier in the parse follow the same year.
+    if (d.__derivedCreated && /^\d{4}-\d{2}-\d{2}T/.test(String(d.createdAt || ''))) d.createdAt = d.startCall + String(d.createdAt).slice(10);
+    if (d.__derivedClose && /^\d{4}-\d{2}-\d{2}$/.test(String(d.closingDate || ''))) d.closingDate = d.startCall;
+    years[i] = y;
+  };
+  let detected = 0;
+  // 1) Closing Date gives the row its own reliable anchor.
+  drafts.forEach((d, i) => {
+    if (!d.__noYearStart || years[i] != null) return;
+    if (!startMD[i]) { years[i] = sheetYear; return; }
+    if (!d.__hadClose) return;
+    const closeKey = importDateDow(dayKeyOf(d.closingDate));
+    if (!closeKey) return;
+    const candKey = sheetYear * 10000 + startMD[i];
+    const y = candKey > closeKey ? prevYear : sheetYear;
+    setYear(i, y);
+    if (y < sheetYear) detected++;
+  });
+  // 2) Pending / no-closing rows follow the surrounding resolved day/month.
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false;
+    for (let i = 0; i < drafts.length; i++) {
+      const d = drafts[i];
+      if (!d.__noYearStart || years[i] != null) continue;
+      if (!startMD[i]) { years[i] = sheetYear; changed = true; continue; }
+      let maxMD = 0, found = false, taken = 0;
+      for (let j = i - 1; j >= 0 && taken < 3; j--) {
+        if (years[j] == null) continue;
+        taken++;
+        if (years[j] === sheetYear && startMD[j]) { if (startMD[j] > maxMD) maxMD = startMD[j]; found = true; }
+      }
+      taken = 0;
+      for (let j = i + 1; j < drafts.length && taken < 3; j++) {
+        if (years[j] == null) continue;
+        taken++;
+        if (years[j] === sheetYear && startMD[j]) { if (startMD[j] > maxMD) maxMD = startMD[j]; found = true; }
+      }
+      if (!found) continue;
+      const y = startMD[i] > maxMD ? prevYear : sheetYear;
+      setYear(i, y);
+      changed = true;
+      if (y < sheetYear) detected++;
+    }
+    if (!changed) break;
+  }
+  drafts.forEach((d, i) => {
+    if (!d.__noYearStart || years[i] != null) return;
+    setYear(i, sheetYear);
+  });
+  return detected;
 }
 function isExcelDateCell(v) {
   if (v instanceof Date) return !!v.getTime();
@@ -5014,7 +5106,7 @@ function buildImportPreview(aoa, fileName) {
   const rows = headerless ? aoa.slice(headerIdx) : aoa.slice(headerIdx + 1);
   state.pendingImport = {
     mapping, rows, fileName, header, headerless,
-    year: new Date().getFullYear(), order: 'dmy', swap: false, mapOpen: false,
+    year: new Date().getFullYear(), order: 'dmy', swap: false, autoPrevYear: true, mapOpen: false,
     target: state.importTarget === 'archive' ? 'archive' : 'live',
     dupMode: DUP_MODE_DEFAULT, dupExisting: 0, dupFile: 0,
     drafts: [], dups: 0
@@ -5049,6 +5141,7 @@ function parseImportDrafts() {
     if (!r || !r.some((c) => String(c || '').trim() !== '')) continue;
     const d = blankIssue();
     d.id = uid(); d.source = 'import'; d.createdAt = nowISO(); d.createdBy = (currentUser() || {}).name || 'System';
+    d.__noYearStart = false; d.__hadClose = false; d.__derivedCreated = false; d.__derivedClose = false;
     let hasCreated = false;
     p.mapping.forEach((m, idx) => {
       if (!m.field) return;
@@ -5057,7 +5150,11 @@ function parseImportDrafts() {
       if (m.field === 'exception') d.exception = /^(1|true|yes|نعم|y)$/i.test(v);
       else if (m.field === 'deleted') d.deleted = /^(1|true|yes|نعم|y)$/i.test(v) ? 1 : 0;
       else if (m.field === 'id') { /* keep generated */ }
-      else if (['startCall', 'closingDate', 'exceptionEnd'].indexOf(m.field) >= 0) d[m.field] = importDate(rawV, opts);
+      else if (['startCall', 'closingDate', 'exceptionEnd'].indexOf(m.field) >= 0) {
+        d[m.field] = importDate(rawV, opts);
+        if (m.field === 'startCall') d.__noYearStart = !!d.startCall && !importRawHasYear(rawV);
+        if (m.field === 'closingDate') d.__hadClose = !!d.closingDate;
+      }
       else if (m.field === 'secondCall' || m.field === 'followUp') d[m.field] = String(rawV == null ? '' : rawV).split(/[,،;]+/).map((x) => importDate(x.trim(), opts)).filter(Boolean).join(', ');
       else if (m.field === 'status') d.status = normStatusVal(v);
       else if (m.field === 'issueCode') d.issueCode = normCodeVal(v);
@@ -5074,8 +5171,16 @@ function parseImportDrafts() {
     if (!d.status) d.status = 'Pending';
     const isoStart = /^\d{4}-\d{2}-\d{2}$/.test(d.startCall || '') ? d.startCall : '';
     if (!hasCreated && isoStart) d.createdAt = isoStart + 'T00:00:00.000Z';
+    d.__derivedCreated = !hasCreated && !!isoStart;
     // A closed complaint always carries a closing date.
-    if (d.status === 'Closed' && !d.closingDate) d.closingDate = isoStart || fmtDate(d.createdAt) || todayISO();
+    if (d.status === 'Closed' && !d.closingDate) { d.closingDate = isoStart || fmtDate(d.createdAt) || todayISO(); d.__derivedClose = !!isoStart; }
+    drafts.push(d);
+  }
+  // Infer the previous-year carry-overs first so date-based duplicate keys
+  // compare the real date, not the placeholder sheet-year date.
+  const prevYearCount = opts.autoPrevYear ? inferImportCarryoverYears(drafts, opts) : 0;
+  drafts.forEach((d) => { delete d.__noYearStart; delete d.__hadClose; delete d.__derivedCreated; delete d.__derivedClose; });
+  for (const d of drafts) {
     const tk = String(d.ticket || '').trim();
     const keys = [];
     const dk = dupKeyOf(d, mode);
@@ -5091,8 +5196,8 @@ function parseImportDrafts() {
       if (hitExisting) dupExisting++; else dupFile++;
     }
     for (const k of keys) seen.add(k);
-    drafts.push(d);
   }
+  p.prevYearCount = prevYearCount;
   p.drafts = drafts;
   p.dupExisting = dupExisting;
   p.dupFile = dupFile;
@@ -5107,6 +5212,7 @@ function setImportOpt(key, val) {
     const y = parseInt(val, 10);
     p.year = y >= 1900 && y <= 2200 ? y : new Date().getFullYear();
   } else if (key === 'swap') p.swap = !!val;
+  else if (key === 'autoPrevYear') p.autoPrevYear = !!val;
   else if (key === 'dupMode') p.dupMode = DUP_MODES.indexOf(val) >= 0 ? val : DUP_MODE_DEFAULT;
   else p.order = val === 'mdy' ? 'mdy' : 'dmy';
   parseImportDrafts();
@@ -5165,6 +5271,11 @@ function renderImportPreview() {
       '<label class="row" style="gap:6px"><span class="small muted">' + t('import.dupMode') + '</span>' +
         '<select class="select" id="impDupMode" style="width:auto" onchange="setImportOpt(\'dupMode\',this.value)">' + dupModeOptions(dm) + '</select></label>' +
     '</div>' +
+    '<div class="row wrap" style="margin-top:8px;gap:8px;align-items:center">' +
+      '<label class="check" style="padding:6px 10px"><input type="checkbox" id="impAutoPrev"' + (p.autoPrevYear !== false ? ' checked' : '') + ' onchange="setImportOpt(\'autoPrevYear\',this.checked)">' + t('import.autoPrevYear') + '</label>' +
+      (p.autoPrevYear !== false && p.prevYearCount ? '<span class="count-pill" style="color:var(--brand)">' + esc(t('import.prevYearDetected', { n: p.prevYearCount, y: year - 1 })) + '</span>' : '') +
+    '</div>' +
+    (p.autoPrevYear !== false ? '<div class="small muted" style="margin-top:4px">' + t('import.autoPrevHint') + '</div>' : '') +
     '<div class="small muted" style="margin-top:8px">' + t('import.dateHint') + '</div>' +
     '<div class="small muted" style="margin-top:4px">' + t('import.dupHint') + '</div>' +
     (p.importError ? '<div class="err-box" style="margin-top:8px">' + esc(t('import.failed')) + '</div>' : '') +
