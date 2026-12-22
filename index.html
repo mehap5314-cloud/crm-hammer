@@ -537,7 +537,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.6.5';
+const APP_VERSION = '1.6.6';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -4952,9 +4952,9 @@ function importOpts() {
    carry-over from the previous year. */
 function importRawHasYear(v) {
   if (v instanceof Date) return !isNaN(v.getTime());
-  const s = String(v == null ? '' : v).trim();
+  const s = String(normImportDateText(v) == null ? '' : normImportDateText(v)).trim();
   if (!s) return false;
-  if (isExcelDateCell(v)) return true;
+  if (isExcelDateCell(s)) return true;
   if (/^\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}/.test(s)) return true;
   if (/^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}$/.test(s)) return true;
   return false;
@@ -5047,9 +5047,21 @@ function swapDDMM(iso) {
   if (mo > 12 || d > 12) return iso;
   return y + '-' + String(d).padStart(2, '0') + '-' + String(mo).padStart(2, '0');
 }
+/* Some sheet cells carry typing slips: doubled slashes ("7//7"), a backslash
+   instead of a slash ("18\7"), or the year on a second line ("24/10\n2024/25").
+   Clean those before reading the date so the row keeps its real date. */
+function normImportDateText(v) {
+  if (v == null || v instanceof Date) return v;
+  let s = String(v).trim();
+  if (!s) return s;
+  s = s.replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/\s+/g, ' ');
+  s = s.replace(/^(\d{1,2})\/(\d{1,2})\s+(\d{4})(?:\/\d{2,4})?$/, '$1/$2/$3');
+  return s;
+}
 function importDate(v, opts) {
-  const iso = normDateVal(v, opts);
-  return opts.swap && isExcelDateCell(v) ? swapDDMM(iso) : iso;
+  const raw = normImportDateText(v);
+  const iso = normDateVal(raw, opts);
+  return opts.swap && isExcelDateCell(raw) ? swapDDMM(iso) : iso;
 }
 
 /* -------- Duplicate detection (same complaint imported twice) ---------- */
@@ -5174,7 +5186,12 @@ function parseImportDrafts() {
     if (!d.customerName && !d.contactNumber) continue;
     if (!d.status) d.status = 'Pending';
     const isoStart = /^\d{4}-\d{2}-\d{2}$/.test(d.startCall || '') ? d.startCall : '';
-    if (!hasCreated && isoStart) d.createdAt = isoStart + 'T00:00:00.000Z';
+    if (!isoStart) d.startCall = '';
+    // Never leave an imported row stamped with the import moment: unreadable
+    // Start Call cells used to fall back to "now", so old complaints showed
+    // up under "Added today" on the dashboard.
+    const isoCloseFallback = /^\d{4}-\d{2}-\d{2}$/.test(d.closingDate || '') ? d.closingDate : '';
+    if (!hasCreated) d.createdAt = isoStart ? isoStart + 'T00:00:00.000Z' : (isoCloseFallback ? isoCloseFallback + 'T00:00:00.000Z' : '');
     d.__derivedCreated = !hasCreated && !!isoStart;
     // A closed complaint always carries a closing date.
     if (d.status === 'Closed' && !d.closingDate) { d.closingDate = isoStart || fmtDate(d.createdAt) || todayISO(); d.__derivedClose = !!isoStart; }
@@ -6331,6 +6348,35 @@ async function repairClosedDates() {
   return changed.length;
 }
 
+/* Older imports stored malformed Start Call cells (e.g. "7//7", "18\7") as-is
+   and left those rows stamped with the import moment in Created At, so old
+   complaints kept counting under "Added today" on the dashboard. Clean the
+   date and rebuild Created At from the real complaint date. */
+async function repairImportedDates() {
+  const isIsoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  let changed = 0;
+  for (const i of state.issues) {
+    if (i.source !== 'import' || isIsoDate(i.startCall)) continue;
+    const refYear = parseInt(String(i.createdAt || i.closingDate || '').slice(0, 4), 10) || new Date().getFullYear();
+    const cleaned = normDateVal(normImportDateText(i.startCall), { year: refYear, order: 'dmy' });
+    const isoStart = isIsoDate(cleaned) ? cleaned : '';
+    const isoClose = isIsoDate(i.closingDate) ? i.closingDate : '';
+    // The old import-time stamp carried a real clock time; date-only values
+    // came from the sheet (Created At / Start Call) and must stay untouched.
+    const hadAutoStamp = !i.createdAt || !/T00:00:00(\.000)?Z?$/.test(String(i.createdAt));
+    const fallback = isoStart || isoClose;
+    const targetCreated = hadAutoStamp ? (fallback ? fallback + 'T00:00:00.000Z' : '') : i.createdAt;
+    if (i.startCall === isoStart && i.createdAt === targetCreated) continue;
+    i.startCall = isoStart;
+    i.createdAt = targetCreated;
+    i.synced = 0;
+    changed++;
+    try { if (db) await idbPut('issues', i); } catch (_) {}
+  }
+  if (changed && !db) lsSet(LS.fallbackIssues, state.issues);
+  return changed;
+}
+
 async function boot() {  loadSettings();
   applySheetFromUrl();
   applyTheme();
@@ -6352,6 +6398,8 @@ async function boot() {  loadSettings();
   state.issues.forEach((i) => { if (!i.seq) i.seq = maxSeq() + 1; if (i.deleted == null) i.deleted = 0; });
   const repaired = await repairClosedDates();
   if (repaired) console.info('CRM: filled missing closing dates for ' + repaired + ' closed complaint(s)');
+  const datesFixed = await repairImportedDates();
+  if (datesFixed) console.info('CRM: cleaned malformed start dates on ' + datesFixed + ' imported complaint(s)');
   state.history.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   rebuildSearchIndex();
 
