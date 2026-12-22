@@ -317,6 +317,38 @@ tbody tr:last-child td{border-bottom:0}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .form-grid .full{grid-column:1/-1}
 @media(max-width:640px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}}
+/* Compact wide complaint form: 4 aligned columns, shorter boxes, minimal scrolling */
+.modal.issue-form{max-width:1140px;max-height:94vh}
+.issue-form .modal-head{padding:11px 18px}
+.issue-form .modal-body{padding:12px 18px 10px}
+.issue-form .modal-foot{padding:10px 18px}
+.issue-form .form-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 12px}
+.issue-form .field{margin-bottom:0}
+.issue-form .field label{font-size:.72rem;margin-bottom:3px}
+.issue-form .input,.issue-form .select,.issue-form textarea.input{padding:7px 10px;border-radius:10px;font-size:.84rem}
+.issue-form textarea.input{min-height:42px;height:42px;line-height:1.45}
+.issue-form .field .small.muted{margin-top:2px !important;font-size:.7rem}
+.issue-form .group-title{margin-top:2px;padding-top:5px;font-size:.73rem}
+.issue-form .form-grid .span2{grid-column:span 2}
+.issue-form .form-grid .span3{grid-column:span 3}
+.issue-form .form-grid .chips-field{grid-column:span 2}
+.issue-form .call-box{grid-column:span 2}
+.issue-form .call-head{padding:8px 10px}
+.issue-form .call-panel{padding:9px 10px 10px}
+.issue-form .call-panel textarea.input{height:52px;min-height:52px}
+.issue-form .chips{margin-top:3px;min-height:20px}
+.issue-form .date-add{margin-top:3px;gap:6px}
+.issue-form .dupe-warn{padding:8px 10px}
+@media(max-width:900px){
+  .issue-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .issue-form .form-grid .span3{grid-column:1/-1}
+  .issue-form .call-box{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .issue-form .form-grid{grid-template-columns:1fr}
+  .issue-form .form-grid .span2,.issue-form .form-grid .span3,.issue-form .form-grid .chips-field{grid-column:auto}
+  .issue-form .call-box{grid-column:auto}
+}
 .group-title{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:800;color:var(--ink2);margin-top:8px;padding-top:12px;border-top:1px dashed var(--border2)}
 .group-title:first-child{margin-top:0;padding-top:0;border-top:0}
 .group-title::before{content:"";width:4px;height:15px;border-radius:3px;background:var(--grad)}
@@ -537,7 +569,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.6.7';
+const APP_VERSION = '1.6.8';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -2969,7 +3001,7 @@ function nextFreeTicket() {
 function normPhone(v) { return String(v || '').replace(/[^\d+]/g, ''); }
 
 function fldInput(name, label, type, extra) {
-  return '<div class="field"' + (extra && extra.full ? ' style="grid-column:1/-1"' : '') + '>' +
+  return '<div class="field' + (extra && extra.cls ? ' ' + extra.cls : '') + '"' + (extra && extra.full ? ' style="grid-column:1/-1"' : '') + '>' +
     '<label for="ff-' + name + '">' + label + (extra && extra.req ? ' <b style="color:var(--danger)">*</b>' : '') + '</label>' +
     '<input class="input" id="ff-' + name + '" type="' + (type || 'text') + '"' +
       (extra && extra.list ? ' list="dl-' + extra.list + '"' : '') +
@@ -2983,7 +3015,7 @@ function fldSelect(name, label, options, full) {
     '<select class="select" id="ff-' + name + '">' + options.map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('') + '</select></div>';
 }
 function chipsField(name, label) {
-  return '<div class="field" style="grid-column:1/-1"><label>' + label + '</label>' +
+  return '<div class="field chips-field"><label>' + label + '</label>' +
     '<input type="hidden" id="ff-' + name + '">' +
     '<div class="chips" id="chips-' + name + '"></div>' +
     '<div class="date-add"><input class="input" type="date" id="add-' + name + '"><button type="button" class="btn sm" onclick="addDate(\'' + name + '\')">' + t('form.addDate') + '</button></div>' +
@@ -3153,12 +3185,12 @@ function openIssueForm(id) {
       fldInput('issueCode', t('form.issueCode'), 'text', { list: 'codes' }) +
       fldInput('handledBy', t('form.handledBy'), 'text', { list: 'handled' }) +
       fldSelect('status', t('form.status'), STATUSES) +
-      fldInput('ticket', t('form.ticket'), 'text', { hint: t('form.ticketAuto') }) +
-      '<div class="field full"><label for="ff-description">' + t('form.description') + '</label><textarea class="input" id="ff-description"></textarea></div>' +
-      '<div class="field full"><label for="ff-finalConclusion">' + t('form.finalConclusion') + '</label><textarea class="input" id="ff-finalConclusion" style="min-height:60px"></textarea></div>' +
+      fldInput('ticket', t('form.ticket'), 'text', { hint: t('form.ticketAuto'), cls: 'span2' }) +
+      '<div class="field span2"><label for="ff-description">' + t('form.description') + '</label><textarea class="input" id="ff-description"></textarea></div>' +
+      '<div class="field span2"><label for="ff-finalConclusion">' + t('form.finalConclusion') + '</label><textarea class="input" id="ff-finalConclusion"></textarea></div>' +
       '<div class="group-title">' + t('form.sFollow') + '</div>' +
       '<div class="field"><label>' + t('form.exception') + '</label><label class="check"><input type="checkbox" id="ff-exception" onchange="toggleException(this.checked)">' + t('form.exception') + '</label></div>' +
-      '<div class="field full"><label for="ff-exceptionEnd">' + t('form.exceptionEnd') + '</label>' +
+      '<div class="field span3"><label for="ff-exceptionEnd">' + t('form.exceptionEnd') + '</label>' +
         '<div class="row wrap" style="gap:8px;align-items:center">' +
           '<input class="input" id="ff-exceptionEnd" type="date" style="width:auto;min-width:170px" onchange="syncExceptionQuickUI()">' +
           '<div class="row wrap" id="excQuick" style="gap:6px">' +
@@ -3175,7 +3207,7 @@ function openIssueForm(id) {
       chipsField('followUp', t('form.followUp')) +
       fldInput('amountRefund', t('form.amountRefund'), 'text', { placeholder: '0' }) +
       fldInput('refundReason', t('form.refundReason'), 'text', { list: 'refunds' }) +
-      '<div class="field full"><label for="ff-note">' + t('form.note') + '</label><textarea class="input" id="ff-note" style="min-height:60px"></textarea></div>' +
+      '<div class="field full"><label for="ff-note">' + t('form.note') + '</label><textarea class="input" id="ff-note"></textarea></div>' +
     '</div>' +
     '<datalist id="dl-branches">' + BRANCHES.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<datalist id="dl-dests">' + DESTS.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
@@ -3186,7 +3218,7 @@ function openIssueForm(id) {
     '</div>' +
     '<div class="modal-foot"><button class="btn" onclick="closeModal()">' + t('action.cancel') + '</button><button class="btn primary" onclick="saveForm()">' + t('action.save') + '</button></div>';
 
-  openModal(body, 'lg');
+  openModal(body, 'lg issue-form');
 
   FIELDS.forEach((f) => {
     const el = document.getElementById('ff-' + f);
