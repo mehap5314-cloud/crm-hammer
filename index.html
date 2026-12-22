@@ -569,7 +569,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.6.8';
+const APP_VERSION = '1.6.9';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -2341,10 +2341,11 @@ function dailyReportData(date) {
     if (!fmap.has(name)) fmap.set(name, { name, closed: 0, pending: 0, total: 0 });
     return fmap.get(name);
   };
-  for (const i of active) {
+  // Follow-up rows follow the same daily activity as the rest of the report:
+  // only follow-up complaints started or updated on the selected day. Old
+  // imported follow-ups with no activity that day must not keep showing up.
+  for (const i of dayList) {
     if (norm(i.destination) !== 'follow up') continue;
-    const sd = startDay(i);
-    if (sd && sd > day) continue;
     const closeDay = dayKeyOf(i.closingDate) || updDay(i);
     const closedAsOf = i.status === 'Closed' && (!closeDay || closeDay <= day);
     const r = frow(dailyEmpName(i, unknown));
