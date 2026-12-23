@@ -576,7 +576,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.3';
+const APP_VERSION = '1.7.4';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -633,7 +633,7 @@ const DICT = {
     'pw.title':'غيّر كلمة المرور الافتراضية','pw.sub':'أول دخول بحساب {u} لازم تحط كلمة مرور خاصة بيك — الافتراضية معروفة لأي حد.','pw.new':'كلمة المرور الجديدة','pw.repeat':'تأكيد كلمة المرور','pw.save':'حفظ كلمة المرور','pw.mismatch':'كلمتا المرور مش متطابقتين.','pw.notDefault':'مش مسموح تستخدم كلمة المرور الافتراضية.','pw.saved':'تم تغيير كلمة المرور.',
     'sync.autoPulled':'تم سحب {n} شكوى من الشيت إلى هذا الجهاز.',
     'sync.liveNew':'ظهرت {n} شكوى جديدة من زميل — تم تحديث القائمة تلقائياً.',
-    'sync.liveTitle':'تحديث مباشر — أي شكوى يسجّلها موظف تظهر تلقائياً لباقي الموظفين خلال ثوانٍ.',
+    'sync.liveTitle':'تحديث مباشر — أي شكوى تُحفظ أو تُحذف تظهر فوراً لباقي الموظفين (مع Apps Script v9 خلال أقل من ثانية، وv8 خلال ثانية تقريباً).',
     'sync.needDeleteScript':'تم تعليم الشكوى كمحذوفة في الشيت، لكن حذف الصف نفسه من الشيت يحتاج تحديث Apps Script (v7). الصق Code.gs الجديد ثم Deploy ← Manage deployments ← Version: New version ← Deploy.',
     'sync.needWipeScript':'مسح البيانات من كل الأجهزة يحتاج تحديث Apps Script (v8). الصق Code.gs الجديد ثم Deploy ← Manage deployments ← Version: New version ← Deploy. لم يتم مسح أي بيانات.',
     'sync.rowsRemoved':'تم حذف {n} شكوى لم تعد موجودة في الشيت من هذا الجهاز.',
@@ -674,7 +674,7 @@ const DICT = {
     'pw.title':'Set your own password','pw.sub':'The first login for {u} must replace the default password — everyone who opens this app knows the default.','pw.new':'New password','pw.repeat':'Repeat password','pw.save':'Save password','pw.mismatch':'The two passwords do not match.','pw.notDefault':'The default password is not allowed.','pw.saved':'Password changed.',
     'sync.autoPulled':'Pulled {n} complaints from the sheet into this device.',
     'sync.liveNew':'{n} new complaint(s) from a colleague arrived — the list was updated automatically.',
-    'sync.liveTitle':'Live update — complaints logged by any employee appear automatically for the whole team within seconds.',
+    'sync.liveTitle':'Live update — any complaint saved or deleted appears for the whole team immediately (under a second with Apps Script v9, about a second with v8).',
     'sync.needDeleteScript':'The complaint is marked deleted in the sheet, but removing its row needs Apps Script v7. Paste the new Code.gs, then Deploy > Manage deployments > Version: New version > Deploy.',
     'sync.needWipeScript':'Erasing data from every device needs Apps Script v8. Paste the new Code.gs, then Deploy > Manage deployments > Version: New version > Deploy. Nothing was erased.',
     'sync.rowsRemoved':'{n} complaint(s) no longer in the sheet were removed from this device.',
@@ -1864,6 +1864,9 @@ async function runSyncQueue() {
   updateSyncPill();
   if (fallbackUsed) toast(t('sync.needDeleteScript'), 'warn');
   if (state.view === 'trash' || state.view === 'dashboard' || state.view === 'daily' || state.view === 'complaints' || state.view === 'archive') renderAll();
+  /* Our own change is already on the sheet; check immediately for changes
+     other employees saved meanwhile instead of waiting for the next tick. */
+  if (state.session && sheetConfigured() && navigator.onLine) liveKick(40);
 }
 /* Bulk-uploads one chunk of pending complaints. Apps Script v8 may skip rows
    (deleted tombstone, ticket owned by another complaint, stale pre-wipe row);
@@ -2025,10 +2028,11 @@ async function syncAllPending(silent) {
     updateSyncPill();
     renderAll();
     if (done) toast(t('settings.synced', { n: done }), 'ok');
+    if (state.session && sheetConfigured() && navigator.onLine) liveKick(40);
   }
   return done;
 }
-/* Pending complaints are retried on their own: every 25 seconds, when the
+/* Pending complaints are retried on their own: every 8 seconds, when the
    device comes back online and when the tab becomes visible/focused again.
    A failed employee save therefore appears on the admin device and in the
    sheet without anyone pressing the sync button. */
@@ -2042,7 +2046,7 @@ async function pendingRetryTick() {
 }
 function startPendingRetry() {
   if (pendingRetryTimer) return;
-  pendingRetryTimer = setInterval(() => { pendingRetryTick(); }, 25000);
+  pendingRetryTimer = setInterval(() => { pendingRetryTick(); }, 8000);
 }
 function kickPendingRetry(ms) {
   if (pendingSync() <= 0) return;
@@ -4576,12 +4580,32 @@ async function applyServerClear(at) {
 }
 
 async function pullFromSheet(silent) {
+  const r = await pullFromSheetEx(silent, null);
+  return r.n;
+}
+/* opts.since: last known live revision -> the server answers changed:false or
+   only the changed rows (delta, Apps Script v9). opts.wait: long-poll wait in
+   ms while since is unchanged. opts.live: short timeout for live polls. */
+async function pullFromSheetEx(silent, opts) {
   readSheetFields();
-  if (!sheetConfigured()) { if (!silent) toast(t('common.noSheet'), 'warn'); return 0; }
+  if (!sheetConfigured()) {
+    if (!silent) toast(t('common.noSheet'), 'warn');
+    return { n: 0, rev: null, changed: false, delta: false, full: false, deltaEnabled: false, added: 0, removed: 0 };
+  }
   const base = cleanUrl(state.settings.sheetUrl);
-  const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'action=pull&token=' + encodeURIComponent(cleanToken(state.settings.sheetToken));
-  const res = await fetch(url, { cache: 'no-store' });
-  const txt = await res.text();
+  let url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'action=pull&token=' + encodeURIComponent(cleanToken(state.settings.sheetToken));
+  const since = opts && opts.since != null ? String(opts.since) : null;
+  if (since !== null) url += '&since=' + encodeURIComponent(since);
+  const wait = opts && opts.wait ? Math.max(0, Math.min(15000, Number(opts.wait) || 0)) : 0;
+  if (wait) url += '&wait=' + wait;
+  /* A long-poll request is bounded so a dead connection cannot stop live updates. */
+  const ctrl = (opts && opts.live) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), (opts && opts.liveTimeoutMs) || 15000) : null;
+  let res, txt;
+  try {
+    res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    txt = await res.text();
+  } finally { if (timer) clearTimeout(timer); }
   let data = null;
   try { data = JSON.parse(txt); } catch (_) {}
   if (!data) throw new Error(await diagnoseSheet({ http: res.status, data: null, txt }));
@@ -4591,6 +4615,12 @@ async function pullFromSheet(silent) {
     state.settings.sheetScriptV = srvV;
     saveSettings();
   }
+  const deltaEnabled = data.deltaEnabled === true;
+  const revOut = data.rev == null ? null : String(data.rev);
+  if (data.changed === false) {
+    return { n: 0, rev: revOut, changed: false, delta: true, full: false, deltaEnabled, added: 0, removed: 0 };
+  }
+  const isDelta = data.delta === true && data.full !== true;
   /* Global wipe marker must be applied before merging records below. */
   let clearedN = 0;
   const srvClearedAt = String(data.clearedAt || '').trim();
@@ -4677,8 +4707,9 @@ async function pullFromSheet(silent) {
   /* The sheet is the shared source of truth: synced rows that are no longer
      in CRM-Live (sheet cleared manually, rows removed, or a wipe from an
      older script) are hidden on this device too. Local edits still waiting
-     to be uploaded (synced=0) are left alone. */
-  if (hasRecords) {
+     to be uploaded (synced=0) are left alone. Delta answers only carry the
+     changed rows, so they must never trigger this full-list reconciliation. */
+  if (hasRecords && !isDelta) {
     const queued = new Set(syncQueue.map((q) => q.id));
     const pullAt = nowISO();
     for (const i of state.issues) {
@@ -4708,31 +4739,41 @@ async function pullFromSheet(silent) {
   if (state.settings.lastSyncError && pendingSync() === 0) { state.settings.lastSyncError = ''; saveSettings(); }
   updateSyncPill();
   if (srvV >= 7) scheduleFallbackCleanup(500);
-  return added + updated + removed + clearedN;
+  return { n: added + updated + removed + clearedN, rev: revOut, changed: true, delta: isDelta, full: !isDelta, deltaEnabled, added, removed };
 }
 /* ===================== Live updates for every employee ================== */
-/* Saving pushes the complaint to CRM-Live (queueSync above). Other devices
-   must not wait for a manual refresh: while the app is open and visible they
-   check the tiny `rev` marker every 3 seconds and pull CRM-Live immediately
-   when it changes. Older Apps Script versions without `rev` still work by
-   polling `pull` every 8 seconds. */
-const LIVE_REV_MS = 3000, LIVE_FALLBACK_MS = 8000;
+/* Saving pushes the complaint to CRM-Live immediately (queueSync above).
+   Other devices must never wait for a manual refresh:
+   - Apps Script v9: one long-poll request waits for the tiny shared `rev`
+     marker to change and returns only the rows/tombstones changed since the
+     previous revision (delta), so a save/delete shows up within about a
+     second without re-downloading the whole sheet.
+   - v8 and older: check `rev` every ~1.2s and pull only when it changed.
+   - very old scripts without `rev`: periodic full pull every 6s. */
+const LIVE_REV_MS = 1200, LIVE_FALLBACK_MS = 6000, LIVE_WAIT_MS = 4000;
 let liveTimer = null, livePollBusy = false, liveRev = null, liveRevOk = true;
 let liveHasPulled = false, liveLastPoll = 0, liveFails = 0;
+let liveMode = 'unknown', liveToken = 0;
 
 function liveStop() {
+  liveToken++;
   if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
 }
 function liveReset() {
   liveStop();
-  livePollBusy = false; liveRev = null; liveRevOk = true;
+  /* A long-poll already in flight keeps livePollBusy true until it returns;
+     the next poll waits a few 200ms ticks instead of running two pulls at
+     once on the same device. */
+  liveRev = null; liveRevOk = true;
   liveHasPulled = false; liveLastPoll = 0; liveFails = 0;
+  liveMode = 'unknown';
 }
 function liveKick(ms) {
   if (!state.session || !sheetConfigured() || !navigator.onLine) return;
   if (document.visibilityState === 'hidden') return;
   liveStop();
-  liveTimer = setTimeout(livePoll, ms == null ? 0 : ms);
+  const tok = liveToken;
+  liveTimer = setTimeout(() => { if (tok === liveToken) livePoll(tok); }, ms == null ? 0 : ms);
 }
 function liveCanPoll() {
   return !!(state.session && sheetConfigured() && navigator.onLine &&
@@ -4744,13 +4785,18 @@ function liveApiUrl(action) {
   return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + '&token=' + encodeURIComponent(cleanToken(state.settings.sheetToken));
 }
 async function liveReadRev() {
-  const res = await fetch(liveApiUrl('rev'), { cache: 'no-store' });
-  const txt = await res.text();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  let res, txt;
+  try {
+    res = await fetch(liveApiUrl('rev'), { cache: 'no-store', signal: ctrl.signal });
+    txt = await res.text();
+  } finally { clearTimeout(timer); }
   let data = null;
   try { data = JSON.parse(txt); } catch (_) {}
   if (!data) throw new Error(await diagnoseSheet({ http: res.status, data: null, txt }));
   if (!data.ok) {
-    if (/unknown action/i.test(String(data.error || ''))) return null;
+    if (/unknown action/i.test(String(data.error || ''))) return { rev: null, delta: false };
     throw new Error(await diagnoseSheet({ http: res.status, data, txt }));
   }
   const srvV = Number(data.v) || 0;
@@ -4759,52 +4805,95 @@ async function liveReadRev() {
     saveSettings();
     if (srvV >= 7) scheduleFallbackCleanup(300);
   }
-  return data.rev == null ? null : String(data.rev); // null => older script (no rev action)
+  return {
+    rev: data.rev == null ? null : String(data.rev), // null => older script (no rev action)
+    delta: data.delta === true                       // true => v9 delta/long-poll capable
+  };
 }
-async function livePoll() {
+function liveToastAdded(before, r) {
+  if (!r || !r.added) return;
+  if (liveHasPulled) toast(t('sync.liveNew', { n: r.added }), 'ok');
+}
+function rescheduleLive(tok, ms) {
+  if (tok !== liveToken) return;
+  if (!state.session || !sheetConfigured() || document.visibilityState === 'hidden') return;
+  if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+  const d = Math.max(0, Number(ms) || 0);
+  liveTimer = setTimeout(() => { if (tok === liveToken) livePoll(tok); }, d);
+}
+async function livePoll(tok) {
   liveTimer = null;
+  if (tok !== liveToken) return;
   if (!state.session || !sheetConfigured()) return;
-  if (!navigator.onLine) { liveTimer = setTimeout(livePoll, 3000); return; }
-  if (!liveCanPoll()) { liveTimer = setTimeout(livePoll, 1000); return; }
-  if (livePollBusy) { liveTimer = setTimeout(livePoll, 500); return; }
+  if (!navigator.onLine) { rescheduleLive(tok, 2000); return; }
+  if (!liveCanPoll()) { rescheduleLive(tok, 250); return; }
+  if (livePollBusy) { rescheduleLive(tok, 200); return; }
   livePollBusy = true;
+  const started = Date.now();
   let next = LIVE_REV_MS;
   try {
-    let needPull = false, pendingRev = null;
-    if (liveRevOk) {
-      let rev;
-      try { rev = await liveReadRev(); }
-      catch (e) {
-        // Network hiccup or token error: keep the current rev and retry shortly.
-        liveFails++;
-        if (liveFails >= 2) { state.settings.lastSyncError = String(e.message || e); saveSettings(); updateSyncPill(); }
-        liveLastPoll = Date.now();
-        next = 4000;
-        return;
+    if (liveMode === 'unknown') {
+      const p = await liveReadRev();
+      if (p.delta) liveMode = 'delta';
+      else if (p.rev === null) { liveMode = 'full'; liveRevOk = false; }
+      else liveMode = 'rev';
+    }
+    if (liveMode === 'delta') {
+      /* One request both waits for a change and returns only the delta. The
+         first poll (no revision yet) asks for the full snapshot. */
+      const since = liveRev === null ? '' : liveRev;
+      const before = new Set(state.issues.map((i) => i.id));
+      const r = await pullFromSheetEx(true, {
+        since, wait: since ? LIVE_WAIT_MS : 0, live: true,
+        liveTimeoutMs: since ? LIVE_WAIT_MS + 12000 : 30000
+      });
+      if (r.rev != null) liveRev = r.rev;
+      if (!r.deltaEnabled) {
+        /* The endpoint no longer speaks v9 (script downgraded): use rev mode. */
+        liveMode = r.rev != null ? 'rev' : 'full';
+        liveRevOk = r.rev != null;
       }
-      if (rev === null) {
-        // Deployed Apps Script is older than v6 (no rev marker): periodic full pull.
-        liveRevOk = false;
-        needPull = true;
-        pendingRev = '';
+      liveToastAdded(before, r);
+      liveHasPulled = true;
+      next = r.changed && r.n ? 40 : 0;
+    } else if (liveMode === 'rev') {
+      const probe = await liveReadRev();
+      const pendingRev = probe.rev;
+      if (probe.delta) {
+        /* The deployed script was upgraded to v9 while this app stayed open:
+           move to the delta/long-poll loop right away. */
+        liveMode = 'delta';
+        next = 0;
+      } else if (pendingRev === null) {
+        /* Deployed script has no rev marker: periodic full pull. */
+        liveMode = 'full'; liveRevOk = false;
+        const before = new Set(state.issues.map((i) => i.id));
+        const r = await pullFromSheetEx(true, {});
+        liveRev = r.rev;
+        liveToastAdded(before, r);
+        liveHasPulled = true;
         next = LIVE_FALLBACK_MS;
-      } else if (liveRev === null || rev !== liveRev) {
-        needPull = true;
-        pendingRev = rev;
+      } else if (liveRev === null || pendingRev !== liveRev) {
+        const before = new Set(state.issues.map((i) => i.id));
+        const r = await pullFromSheetEx(true, {});
+        /* Keep the rev read before the pull: anything written meanwhile makes
+           the next check see a change and pull again, so nothing is missed. */
+        liveRev = pendingRev;
+        liveToastAdded(before, r);
+        liveHasPulled = true;
+        if (r.deltaEnabled) { liveMode = 'delta'; next = 0; }
+        else next = LIVE_REV_MS;
+      } else {
+        next = LIVE_REV_MS;
       }
     } else {
-      needPull = true;
-      next = LIVE_FALLBACK_MS;
-    }
-    if (needPull) {
       const before = new Set(state.issues.map((i) => i.id));
-      const n = await pullFromSheet(true);
-      if (pendingRev !== null) liveRev = pendingRev;
-      if (n) {
-        const added = state.issues.filter((i) => !before.has(i.id)).length;
-        if (added > 0 && liveHasPulled) toast(t('sync.liveNew', { n: added }), 'ok');
-      }
+      const r = await pullFromSheetEx(true, {});
+      liveRev = r.rev;
+      liveToastAdded(before, r);
       liveHasPulled = true;
+      if (r.deltaEnabled) { liveMode = 'delta'; next = 0; }
+      else next = LIVE_FALLBACK_MS;
     }
     if (liveFails > 0 && pendingSync() === 0) { state.settings.lastSyncError = ''; saveSettings(); updateSyncPill(); }
     liveFails = 0;
@@ -4812,16 +4901,21 @@ async function livePoll() {
   } catch (e) {
     liveFails++;
     if (liveFails >= 2) { state.settings.lastSyncError = String(e.message || e); saveSettings(); updateSyncPill(); }
+    next = liveMode === 'rev' ? 900 : 1500;
   } finally {
     livePollBusy = false;
-    if (state.session && sheetConfigured() && document.visibilityState !== 'hidden') {
-      liveTimer = setTimeout(livePoll, next);
+    if (tok === liveToken) {
+      let wait = next;
+      /* v8 polling stays at a fixed cadence (network time does not add to it). */
+      if (liveMode !== 'delta' && wait > 0) wait = Math.max(0, wait - (Date.now() - started));
+      if (!navigator.onLine) wait = Math.max(wait, 2000);
+      rescheduleLive(tok, wait);
     }
   }
 }
 function startLiveSync(delay) {
   if (!state.session || !sheetConfigured() || !navigator.onLine) return;
-  liveKick(delay == null ? 1200 : delay);
+  liveKick(delay == null ? 800 : delay);
 }
 
 async function pullNow() {
@@ -4830,8 +4924,11 @@ async function pullNow() {
   try {
     toast(t('common.loading'), '');
     state.settings.lastSyncError = '';
-    const n = await pullFromSheet();
-    toast(t('settings.pulled', { n }), 'ok');
+    const r = await pullFromSheetEx(undefined, null);
+    if (r.rev != null) liveRev = r.rev;
+    if (r.deltaEnabled) liveMode = 'delta';
+    liveHasPulled = true;
+    toast(t('settings.pulled', { n: r.n }), 'ok');
     renderSettings();
   } catch (e) {
     state.settings.lastSyncError = String(e.message || e);
@@ -5701,6 +5798,9 @@ const APPS_SCRIPT_CODE = [
   "var USER_COLUMNS = [\"User ID\",\"Username\",\"Name\",\"Role\",\"Active\",\"Salt\",\"Hash\",\"Last Login\",\"Created At\",\"Updated At\"];",
   "var DELETED_COLUMNS = [\"CRM ID\",\"Ticket\",\"Deleted At\",\"Deleted By\",\"Updated At\"];",
   "var LIVE_REV_KEY = \"crmh_live_rev\";",
+  "var LIVE_DELTA_PREFIX = \"crmh_delta_\";",
+  "var LIVE_DELTA_TTL = 21600;",
+  "var LIVE_DELTA_MAX = 120;",
   "var CLEARED_KEY = \"crmh_cleared_at\";",
   "",
   "/* Server time of the last \"wipe everything\" (v8). Clients that pull after a",
@@ -5720,9 +5820,9 @@ const APPS_SCRIPT_CODE = [
   "}",
   "",
   "/* A tiny change marker kept in Apps Script cache. Every write to CRM-Live",
-  "   bumps it; each employee's app checks this cheap key every few seconds and",
-  "   pulls the live tab only when it changed, so new complaints appear for",
-  "   everyone within seconds without re-reading the whole sheet constantly. */",
+  "   bumps it; each employee's app long-polls it and pulls only what changed",
+  "   since its last revision, so new/deleted complaints appear for everyone",
+  "   within about a second without re-reading the whole sheet constantly. */",
   "function liveRev() {",
   "  try {",
   "    return CacheService.getScriptCache().get(LIVE_REV_KEY) || \"0\";",
@@ -5731,30 +5831,161 @@ const APPS_SCRIPT_CODE = [
   "  }",
   "}",
   "",
-  "function bumpLiveRev() {",
+  "/* Bumps the live revision and records a small delta entry (changed CRM IDs /",
+  "   tickets and deleted tombstones) chained to the previous revision. A client",
+  "   that is exactly one or a few revisions behind receives only those rows",
+  "   instead of the whole CRM-Live tab. When the chain cannot be read (cache",
+  "   eviction, too many revisions, very large bulk) the caller falls back to the",
+  "   full tab, so no change can ever be lost. Must run under the script lock. */",
+  "function bumpLiveRev(changes) {",
+  "  var cache = CacheService.getScriptCache();",
+  "  var prev = liveRev();",
+  "  var rev = String(Date.now()) + \"-\" + Math.random().toString(36).slice(2, 10);",
   "  try {",
-  "    CacheService.getScriptCache().put(LIVE_REV_KEY, String(Date.now()) + \"-\" + Math.random().toString(36).slice(2, 8), 21600);",
+  "    var d = { rev: rev, prev: prev, ids: [], tickets: [], delIds: [], delTickets: [] };",
+  "    if (changes) {",
+  "      d.ids = changes.ids || [];",
+  "      d.tickets = changes.tickets || [];",
+  "      d.delIds = changes.delIds || [];",
+  "      d.delTickets = changes.delTickets || [];",
+  "    }",
+  "    if (d.ids.length + d.tickets.length + d.delIds.length + d.delTickets.length > 1200) d.full = true;",
+  "    cache.put(LIVE_DELTA_PREFIX + rev, JSON.stringify(d), LIVE_DELTA_TTL);",
   "  } catch (err) {}",
+  "  try { cache.put(LIVE_REV_KEY, rev, LIVE_DELTA_TTL); } catch (err2) {}",
+  "  return rev;",
+  "}",
+  "",
+  "function changesFromRecords(records) {",
+  "  var out = { ids: [], tickets: [], delIds: [], delTickets: [] };",
+  "  for (var i = 0; i < (records || []).length; i++) {",
+  "    var r = records[i] || {};",
+  "    var id = String(r[\"CRM ID\"] || r.id || \"\").trim();",
+  "    var tk = String(r[\"Ticket\"] || r.ticket || \"\").trim();",
+  "    if (id) out.ids.push(id);",
+  "    if (tk) out.tickets.push(tk);",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "function changesFromDeletes(records) {",
+  "  var out = { ids: [], tickets: [], delIds: [], delTickets: [] };",
+  "  for (var i = 0; i < (records || []).length; i++) {",
+  "    var r = records[i] || {};",
+  "    var id = String(r.id || r[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(r.ticket || r[\"Ticket\"] || \"\").trim();",
+  "    if (id) { out.ids.push(id); out.delIds.push(id); }",
+  "    if (tk) { out.tickets.push(tk); out.delTickets.push(tk); }",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "/* Walks the revision chain backwards from revNow to `since` and unions all",
+  "   changed IDs/tickets. Returns null when any link is missing or the client is",
+  "   too far behind, which makes the caller send the full live snapshot. */",
+  "function collectLiveDelta(since, revNow) {",
+  "  if (!since || !revNow) return null;",
+  "  var cache = CacheService.getScriptCache();",
+  "  var cur = revNow, steps = 0, seen = {}, chain = [];",
+  "  while (cur !== since && steps < LIVE_DELTA_MAX && !seen[cur]) {",
+  "    seen[cur] = 1;",
+  "    steps++;",
+  "    var raw = null;",
+  "    try { raw = cache.get(LIVE_DELTA_PREFIX + cur); } catch (err) { raw = null; }",
+  "    if (!raw) return null;",
+  "    var d = null;",
+  "    try { d = JSON.parse(raw); } catch (err2) { d = null; }",
+  "    if (!d || d.full) return null;",
+  "    chain.push(d);",
+  "    cur = String(d.prev || \"\");",
+  "  }",
+  "  if (cur !== since) return null;",
+  "  var out = { ids: {}, tickets: {}, delIds: {}, delTickets: {} };",
+  "  function addAll(target, arr) {",
+  "    for (var i = 0; i < (arr || []).length; i++) {",
+  "      var k = String(arr[i] == null ? \"\" : arr[i]).trim();",
+  "      if (k) target[\"k\" + k] = 1;",
+  "    }",
+  "  }",
+  "  for (var j = 0; j < chain.length; j++) {",
+  "    addAll(out.ids, chain[j].ids);",
+  "    addAll(out.tickets, chain[j].tickets);",
+  "    addAll(out.delIds, chain[j].delIds);",
+  "    addAll(out.delTickets, chain[j].delTickets);",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "function filterLiveRecords(records, delta) {",
+  "  var out = [];",
+  "  for (var i = 0; i < (records || []).length; i++) {",
+  "    var r = records[i] || {};",
+  "    var id = String(r[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(r[\"Ticket\"] || \"\").trim();",
+  "    if ((id && delta.ids[\"k\" + id]) || (tk && delta.tickets[\"k\" + tk])) out.push(r);",
+  "  }",
+  "  return out;",
+  "}",
+  "",
+  "function filterDeletedRows(rows, delta) {",
+  "  var out = [];",
+  "  for (var i = 0; i < (rows || []).length; i++) {",
+  "    var r = rows[i] || {};",
+  "    var id = String(r[\"CRM ID\"] || \"\").trim();",
+  "    var tk = String(r[\"Ticket\"] || \"\").trim();",
+  "    if ((id && delta.delIds[\"k\" + id]) || (tk && delta.delTickets[\"k\" + tk])) out.push(r);",
+  "  }",
+  "  return out;",
   "}",
   "",
   "function doGet(e) {",
   "  try {",
   "    var p = (e && e.parameter) || {};",
   "    if (TOKEN && String(p.token || \"\").trim() !== String(TOKEN).trim()) return json({ ok: false, error: \"invalid token\" });",
-  "    if (p.action === \"rev\") return json({ ok: true, v: 8, rev: liveRev() });",
+  "    if (p.action === \"rev\") return json({ ok: true, v: 9, rev: liveRev(), delta: true });",
   "    if (p.action === \"pull\") {",
+  "      var since = p.since == null ? \"\" : String(p.since);",
+  "      var waitMs = Math.max(0, Math.min(15000, Number(p.wait) || 0));",
+  "      var revNow = liveRev();",
+  "      /* Long-poll without touching the spreadsheet: hold the request open",
+  "         until another device writes (rev changes) or the short wait expires.",
+  "         A no-change poll therefore costs only a cache read. */",
+  "      if (since && revNow === since && waitMs > 0) {",
+  "        var deadline = Date.now() + waitMs;",
+  "        while (revNow === since && Date.now() < deadline) {",
+  "          Utilities.sleep(180);",
+  "          revNow = liveRev();",
+  "        }",
+  "      }",
+  "      if (since && revNow === since) {",
+  "        return json({ ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: false });",
+  "      }",
   "      var ss = SpreadsheetApp.getActiveSpreadsheet();",
   "      var t = targetSheet(ss, p);",
   "      ensureHeader(t.sh);",
-  "      var gone = [];",
+  "      var dsh = null;",
   "      if (!t.archive) {",
-  "        var dsh = deletedSheet(ss);",
+  "        dsh = deletedSheet(ss);",
   "        ensureDeletedHeader(dsh);",
-  "        gone = readDeleted(dsh);",
   "      }",
-  "      return json({ ok: true, v: 8, records: readAll(t.sh), deleted: gone, clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });",
+  "      if (since) {",
+  "        var delta = collectLiveDelta(since, revNow);",
+  "        if (delta) {",
+  "          return json({",
+  "            ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, delta: true,",
+  "            records: filterLiveRecords(readAll(t.sh), delta),",
+  "            deleted: dsh ? filterDeletedRows(readDeleted(dsh), delta) : [],",
+  "            clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive",
+  "          });",
+  "        }",
+  "      }",
+  "      return json({",
+  "        ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, full: true,",
+  "        records: readAll(t.sh), deleted: dsh ? readDeleted(dsh) : [],",
+  "        clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive",
+  "      });",
   "    }",
-  "    return json({ ok: true, v: 8, msg: \"CRM Hammer endpoint ready\" });",
+  "    return json({ ok: true, v: 9, msg: \"CRM Hammer endpoint ready\" });",
   "  } catch (err) {",
   "    return json({ ok: false, error: String(err) });",
   "  }",
@@ -5773,7 +6004,7 @@ const APPS_SCRIPT_CODE = [
   "    if (action === \"users\") {",
   "      var ush = usersSheet(ss);",
   "      ensureUserHeader(ush);",
-  "      return json({ ok: true, v: 8, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
+  "      return json({ ok: true, v: 9, tab: USERS_SHEET_NAME, users: readUsers(ush) });",
   "    }",
   "    if (action === \"saveUsers\") {",
   "      var lock = LockService.getScriptLock();",
@@ -5796,7 +6027,7 @@ const APPS_SCRIPT_CODE = [
   "      var ush2 = ss.getSheetByName(USERS_SHEET_NAME);",
   "      var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);",
   "      return json({",
-  "        ok: true, v: 8, sheet: ss.getName(), tab: sh.getName(),",
+  "        ok: true, v: 9, delta: true, sheet: ss.getName(), tab: sh.getName(),",
   "        archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,",
   "        archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,",
   "        rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,",
@@ -5825,8 +6056,8 @@ const APPS_SCRIPT_CODE = [
   "        var dshW = ss.getSheetByName(DELETED_SHEET_NAME);",
   "        if (dshW) { ensureDeletedHeader(dshW); writeDeletedRows(dshW, []); }",
   "        PropertiesService.getScriptProperties().setProperty(CLEARED_KEY, at);",
-  "        bumpLiveRev();",
-  "        return json({ ok: true, v: 8, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });",
+  "        var revWipe = bumpLiveRev(null);",
+  "        return json({ ok: true, v: 9, rev: revWipe, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });",
   "      } finally {",
   "        lockWipe.releaseLock();",
   "      }",
@@ -5838,8 +6069,8 @@ const APPS_SCRIPT_CODE = [
   "        var delSh = deletedSheet(ss);",
   "        ensureDeletedHeader(delSh);",
   "        var removed = deleteMany(sh, delSh, body.records || [], body.by || \"\");",
-  "        if (!t.archive) bumpLiveRev();",
-  "        return json({ ok: true, v: 8, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });",
+  "        var revDel = t.archive ? \"\" : bumpLiveRev(changesFromDeletes(body.records || []));",
+  "        return json({ ok: true, v: 9, rev: revDel, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });",
   "      } finally {",
   "        lockDel.releaseLock();",
   "      }",
@@ -5856,7 +6087,7 @@ const APPS_SCRIPT_CODE = [
   "        if (rrec && cutRes && epochRes !== cutRes) {",
   "          /* The device has not seen the latest global wipe yet: never",
   "             resurrect an old complaint from its trash. */",
-  "          return json({ ok: true, v: 8, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });",
+  "          return json({ ok: true, v: 9, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });",
   "        }",
   "        if (rrec) {",
   "          /* Server-side timestamp keeps restore newer than the tombstone even",
@@ -5874,8 +6105,8 @@ const APPS_SCRIPT_CODE = [
   "          skipRes = [];",
   "          nRes = upsertMany(sh, [rrec], !t.archive, null, null, skipRes);",
   "        }",
-  "        if (!t.archive) bumpLiveRev();",
-  "        return json({ ok: true, v: 8, restored: nRes, ticket: rrec ? String(rrec[\"Ticket\"] || \"\") : \"\", tab: sh.getName() });",
+  "        var revRes = t.archive ? \"\" : bumpLiveRev(changesFromRecords(rrec ? [rrec] : []));",
+  "        return json({ ok: true, v: 9, rev: revRes, restored: nRes, ticket: rrec ? String(rrec[\"Ticket\"] || \"\") : \"\", tab: sh.getName() });",
   "      } finally {",
   "        lockRes.releaseLock();",
   "      }",
@@ -5898,8 +6129,8 @@ const APPS_SCRIPT_CODE = [
   "        var nWrite = upsertMany(sh, recs, !t.archive, tomb, notBefore, skipLog);",
   "        /* Only live CRM writes bump the marker; archive uploads do not need to",
   "           trigger every employee's live view to re-read CRM-Live. */",
-  "        if (!t.archive) bumpLiveRev();",
-  "        return json({ ok: true, v: 8, rows: action === \"upsert\" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });",
+  "        var revUp = t.archive ? \"\" : bumpLiveRev(changesFromRecords(recs));",
+  "        return json({ ok: true, v: 9, rev: revUp, rows: action === \"upsert\" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });",
   "      } finally {",
   "        lock2.releaseLock();",
   "      }",

@@ -15,6 +15,9 @@ var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch"
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
 var DELETED_COLUMNS = ["CRM ID","Ticket","Deleted At","Deleted By","Updated At"];
 var LIVE_REV_KEY = "crmh_live_rev";
+var LIVE_DELTA_PREFIX = "crmh_delta_";
+var LIVE_DELTA_TTL = 21600;
+var LIVE_DELTA_MAX = 120;
 var CLEARED_KEY = "crmh_cleared_at";
 
 /* Server time of the last "wipe everything" (v8). Clients that pull after a
@@ -34,9 +37,9 @@ function timeMs(v) {
 }
 
 /* A tiny change marker kept in Apps Script cache. Every write to CRM-Live
-   bumps it; each employee's app checks this cheap key every few seconds and
-   pulls the live tab only when it changed, so new complaints appear for
-   everyone within seconds without re-reading the whole sheet constantly. */
+   bumps it; each employee's app long-polls it and pulls only what changed
+   since its last revision, so new/deleted complaints appear for everyone
+   within about a second without re-reading the whole sheet constantly. */
 function liveRev() {
   try {
     return CacheService.getScriptCache().get(LIVE_REV_KEY) || "0";
@@ -45,30 +48,161 @@ function liveRev() {
   }
 }
 
-function bumpLiveRev() {
+/* Bumps the live revision and records a small delta entry (changed CRM IDs /
+   tickets and deleted tombstones) chained to the previous revision. A client
+   that is exactly one or a few revisions behind receives only those rows
+   instead of the whole CRM-Live tab. When the chain cannot be read (cache
+   eviction, too many revisions, very large bulk) the caller falls back to the
+   full tab, so no change can ever be lost. Must run under the script lock. */
+function bumpLiveRev(changes) {
+  var cache = CacheService.getScriptCache();
+  var prev = liveRev();
+  var rev = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
   try {
-    CacheService.getScriptCache().put(LIVE_REV_KEY, String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), 21600);
+    var d = { rev: rev, prev: prev, ids: [], tickets: [], delIds: [], delTickets: [] };
+    if (changes) {
+      d.ids = changes.ids || [];
+      d.tickets = changes.tickets || [];
+      d.delIds = changes.delIds || [];
+      d.delTickets = changes.delTickets || [];
+    }
+    if (d.ids.length + d.tickets.length + d.delIds.length + d.delTickets.length > 1200) d.full = true;
+    cache.put(LIVE_DELTA_PREFIX + rev, JSON.stringify(d), LIVE_DELTA_TTL);
   } catch (err) {}
+  try { cache.put(LIVE_REV_KEY, rev, LIVE_DELTA_TTL); } catch (err2) {}
+  return rev;
+}
+
+function changesFromRecords(records) {
+  var out = { ids: [], tickets: [], delIds: [], delTickets: [] };
+  for (var i = 0; i < (records || []).length; i++) {
+    var r = records[i] || {};
+    var id = String(r["CRM ID"] || r.id || "").trim();
+    var tk = String(r["Ticket"] || r.ticket || "").trim();
+    if (id) out.ids.push(id);
+    if (tk) out.tickets.push(tk);
+  }
+  return out;
+}
+
+function changesFromDeletes(records) {
+  var out = { ids: [], tickets: [], delIds: [], delTickets: [] };
+  for (var i = 0; i < (records || []).length; i++) {
+    var r = records[i] || {};
+    var id = String(r.id || r["CRM ID"] || "").trim();
+    var tk = String(r.ticket || r["Ticket"] || "").trim();
+    if (id) { out.ids.push(id); out.delIds.push(id); }
+    if (tk) { out.tickets.push(tk); out.delTickets.push(tk); }
+  }
+  return out;
+}
+
+/* Walks the revision chain backwards from revNow to `since` and unions all
+   changed IDs/tickets. Returns null when any link is missing or the client is
+   too far behind, which makes the caller send the full live snapshot. */
+function collectLiveDelta(since, revNow) {
+  if (!since || !revNow) return null;
+  var cache = CacheService.getScriptCache();
+  var cur = revNow, steps = 0, seen = {}, chain = [];
+  while (cur !== since && steps < LIVE_DELTA_MAX && !seen[cur]) {
+    seen[cur] = 1;
+    steps++;
+    var raw = null;
+    try { raw = cache.get(LIVE_DELTA_PREFIX + cur); } catch (err) { raw = null; }
+    if (!raw) return null;
+    var d = null;
+    try { d = JSON.parse(raw); } catch (err2) { d = null; }
+    if (!d || d.full) return null;
+    chain.push(d);
+    cur = String(d.prev || "");
+  }
+  if (cur !== since) return null;
+  var out = { ids: {}, tickets: {}, delIds: {}, delTickets: {} };
+  function addAll(target, arr) {
+    for (var i = 0; i < (arr || []).length; i++) {
+      var k = String(arr[i] == null ? "" : arr[i]).trim();
+      if (k) target["k" + k] = 1;
+    }
+  }
+  for (var j = 0; j < chain.length; j++) {
+    addAll(out.ids, chain[j].ids);
+    addAll(out.tickets, chain[j].tickets);
+    addAll(out.delIds, chain[j].delIds);
+    addAll(out.delTickets, chain[j].delTickets);
+  }
+  return out;
+}
+
+function filterLiveRecords(records, delta) {
+  var out = [];
+  for (var i = 0; i < (records || []).length; i++) {
+    var r = records[i] || {};
+    var id = String(r["CRM ID"] || "").trim();
+    var tk = String(r["Ticket"] || "").trim();
+    if ((id && delta.ids["k" + id]) || (tk && delta.tickets["k" + tk])) out.push(r);
+  }
+  return out;
+}
+
+function filterDeletedRows(rows, delta) {
+  var out = [];
+  for (var i = 0; i < (rows || []).length; i++) {
+    var r = rows[i] || {};
+    var id = String(r["CRM ID"] || "").trim();
+    var tk = String(r["Ticket"] || "").trim();
+    if ((id && delta.delIds["k" + id]) || (tk && delta.delTickets["k" + tk])) out.push(r);
+  }
+  return out;
 }
 
 function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
-    if (p.action === "rev") return json({ ok: true, v: 8, rev: liveRev() });
+    if (p.action === "rev") return json({ ok: true, v: 9, rev: liveRev(), delta: true });
     if (p.action === "pull") {
+      var since = p.since == null ? "" : String(p.since);
+      var waitMs = Math.max(0, Math.min(15000, Number(p.wait) || 0));
+      var revNow = liveRev();
+      /* Long-poll without touching the spreadsheet: hold the request open
+         until another device writes (rev changes) or the short wait expires.
+         A no-change poll therefore costs only a cache read. */
+      if (since && revNow === since && waitMs > 0) {
+        var deadline = Date.now() + waitMs;
+        while (revNow === since && Date.now() < deadline) {
+          Utilities.sleep(180);
+          revNow = liveRev();
+        }
+      }
+      if (since && revNow === since) {
+        return json({ ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: false });
+      }
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var t = targetSheet(ss, p);
       ensureHeader(t.sh);
-      var gone = [];
+      var dsh = null;
       if (!t.archive) {
-        var dsh = deletedSheet(ss);
+        dsh = deletedSheet(ss);
         ensureDeletedHeader(dsh);
-        gone = readDeleted(dsh);
       }
-      return json({ ok: true, v: 8, records: readAll(t.sh), deleted: gone, clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive, rev: liveRev() });
+      if (since) {
+        var delta = collectLiveDelta(since, revNow);
+        if (delta) {
+          return json({
+            ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, delta: true,
+            records: filterLiveRecords(readAll(t.sh), delta),
+            deleted: dsh ? filterDeletedRows(readDeleted(dsh), delta) : [],
+            clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
+          });
+        }
+      }
+      return json({
+        ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, full: true,
+        records: readAll(t.sh), deleted: dsh ? readDeleted(dsh) : [],
+        clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
+      });
     }
-    return json({ ok: true, v: 8, msg: "CRM Hammer endpoint ready" });
+    return json({ ok: true, v: 9, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -87,7 +221,7 @@ function doPost(e) {
     if (action === "users") {
       var ush = usersSheet(ss);
       ensureUserHeader(ush);
-      return json({ ok: true, v: 8, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+      return json({ ok: true, v: 9, tab: USERS_SHEET_NAME, users: readUsers(ush) });
     }
     if (action === "saveUsers") {
       var lock = LockService.getScriptLock();
@@ -110,7 +244,7 @@ function doPost(e) {
       var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
       var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);
       return json({
-        ok: true, v: 8, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: 9, delta: true, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
         rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
@@ -139,8 +273,8 @@ function doPost(e) {
         var dshW = ss.getSheetByName(DELETED_SHEET_NAME);
         if (dshW) { ensureDeletedHeader(dshW); writeDeletedRows(dshW, []); }
         PropertiesService.getScriptProperties().setProperty(CLEARED_KEY, at);
-        bumpLiveRev();
-        return json({ ok: true, v: 8, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });
+        var revWipe = bumpLiveRev(null);
+        return json({ ok: true, v: 9, rev: revWipe, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });
       } finally {
         lockWipe.releaseLock();
       }
@@ -152,8 +286,8 @@ function doPost(e) {
         var delSh = deletedSheet(ss);
         ensureDeletedHeader(delSh);
         var removed = deleteMany(sh, delSh, body.records || [], body.by || "");
-        if (!t.archive) bumpLiveRev();
-        return json({ ok: true, v: 8, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
+        var revDel = t.archive ? "" : bumpLiveRev(changesFromDeletes(body.records || []));
+        return json({ ok: true, v: 9, rev: revDel, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
       } finally {
         lockDel.releaseLock();
       }
@@ -170,7 +304,7 @@ function doPost(e) {
         if (rrec && cutRes && epochRes !== cutRes) {
           /* The device has not seen the latest global wipe yet: never
              resurrect an old complaint from its trash. */
-          return json({ ok: true, v: 8, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });
+          return json({ ok: true, v: 9, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });
         }
         if (rrec) {
           /* Server-side timestamp keeps restore newer than the tombstone even
@@ -188,8 +322,8 @@ function doPost(e) {
           skipRes = [];
           nRes = upsertMany(sh, [rrec], !t.archive, null, null, skipRes);
         }
-        if (!t.archive) bumpLiveRev();
-        return json({ ok: true, v: 8, restored: nRes, ticket: rrec ? String(rrec["Ticket"] || "") : "", tab: sh.getName() });
+        var revRes = t.archive ? "" : bumpLiveRev(changesFromRecords(rrec ? [rrec] : []));
+        return json({ ok: true, v: 9, rev: revRes, restored: nRes, ticket: rrec ? String(rrec["Ticket"] || "") : "", tab: sh.getName() });
       } finally {
         lockRes.releaseLock();
       }
@@ -212,8 +346,8 @@ function doPost(e) {
         var nWrite = upsertMany(sh, recs, !t.archive, tomb, notBefore, skipLog);
         /* Only live CRM writes bump the marker; archive uploads do not need to
            trigger every employee's live view to re-read CRM-Live. */
-        if (!t.archive) bumpLiveRev();
-        return json({ ok: true, v: 8, rows: action === "upsert" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });
+        var revUp = t.archive ? "" : bumpLiveRev(changesFromRecords(recs));
+        return json({ ok: true, v: 9, rev: revUp, rows: action === "upsert" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });
       } finally {
         lock2.releaseLock();
       }
