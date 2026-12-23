@@ -571,7 +571,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -588,7 +588,6 @@ const BRANCHES = ['City 1','City 2','City 3','City 4','Elmerghany','Chilout','CF
 const DESTS = ['On Call','Social Media','Feed Back','Whats App','Branch Employee','Camera Team','Follow Up'];
 const HANDLED = ['M.Ehab','A.Omar','M.Saaed','Younis','M.Khaled','A.Farag','Manar','Karema','Mayada'];
 const CODES = ['Matrial out of stock','Broken','Warranty On Broken','Sales','Without Matrial','Issue For Screen','Issue For Skins','Change prices','General Info','Payment Issue','Upgrade & Downgrade','Bumber','Accessories & Lens','Wrong Mobile Number','Change Mobile Number','No Account','Without Serial','Change Serial Number','Bad Attitude','Missing & Wrong Info- Branch','Wrong action- Branch','Missing & Wrong Info-Agent','Technical Issue','Fraud','No Code','Others'];
-const REFUNDS = ['عيب صناعة','غير مطابق للوصف','منتج خاطئ','مشكلة شحن أو توصيل','تغيير رأي العميل','سعر / خصم مختلف','ضمان و استبدال','مشكلة في الاسكرين','أخري'];
 const STATUSES = ['Pending','Pending 48H','Escalated','Closed'];
 
 /* Sheet columns — same order as the live Google Sheet */
@@ -2397,6 +2396,7 @@ function onDailyNote(el) {
 function dailySheetHTML(d, editable) {
   const T = d.totals;
   const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const refundReasons = Array.from(new Set((d.refunds || []).map((i) => String(i.refundReason || '').trim()).filter(Boolean)));
   const split = (c, p) =>
     '<div class="dr-split">' +
       '<span class="dr-mini closed"><span>Closed</span><b>' + c + '</b></span>' +
@@ -2440,7 +2440,8 @@ function dailySheetHTML(d, editable) {
       '</div>' +
       '<div class="dr-cards dr-cards-2">' +
         '<div class="dr-card navy"><div class="dr-card-head">Refund Cases</div><div class="dr-card-val">' + T.refundN + ' <small>cases</small></div>' +
-          '<div class="dr-amt">Total amount: <b>' + money(T.refundAmt) + ' EGP</b></div>' + split(T.refundClosed, T.refundPending) + '</div>' +
+          '<div class="dr-amt">Total amount: <b>' + money(T.refundAmt) + ' EGP</b></div>' +
+          '<div class="dr-amt">Refund reason: <b>' + (refundReasons.length ? esc(refundReasons.join(' · ')) : '—') + '</b></div>' + split(T.refundClosed, T.refundPending) + '</div>' +
         '<div class="dr-card navy"><div class="dr-card-head">Broken Cases</div><div class="dr-card-val">' + T.brokenN + ' <small>cases</small></div>' +
           '<div class="dr-amt">Issue code: <b>Broken</b></div>' + split(T.brokenClosed, T.brokenPending) + '</div>' +
       '</div>' +
@@ -3233,14 +3234,13 @@ function openIssueForm(id) {
       callBox('closingDate') +
       chipsField('followUp', t('form.followUp')) +
       fldInput('amountRefund', t('form.amountRefund'), 'text', { placeholder: '0' }) +
-      fldInput('refundReason', t('form.refundReason'), 'text', { list: 'refunds' }) +
+      fldInput('refundReason', t('form.refundReason'), 'text', {}) +
       '<div class="field full"><label for="ff-note">' + t('form.note') + '</label><textarea class="input" id="ff-note"></textarea></div>' +
     '</div>' +
     '<datalist id="dl-branches">' + BRANCHES.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<datalist id="dl-dests">' + DESTS.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<datalist id="dl-codes">' + CODES.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<datalist id="dl-handled">' + HANDLED.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
-    '<datalist id="dl-refunds">' + REFUNDS.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<datalist id="dl-mobileTypes"><option value="iPhone"><option value="Samsung"><option value="Xiaomi"><option value="Oppo"><option value="Realme"><option value="Infinix"><option value="Nokia"></datalist>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn" onclick="closeModal()">' + t('action.cancel') + '</button><button class="btn primary" onclick="saveForm()">' + t('action.save') + '</button></div>';
