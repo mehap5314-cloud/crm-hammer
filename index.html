@@ -281,11 +281,13 @@ tbody tr:last-child td{border-bottom:0}
 .pill.escalated{background:rgba(239,68,68,.14);color:#b91c1c}
 .pill.closed{background:rgba(16,185,129,.14);color:#047857}
 .pill.other{background:rgba(99,102,241,.12);color:#4338ca}
+.pill.ex-done{background:rgba(5,150,105,.16);color:#047857}
 [data-theme="dark"] .pill.pending{color:#fdba74}
 [data-theme="dark"] .pill.pending48{color:#fcd34d}
 [data-theme="dark"] .pill.escalated{color:#fca5a5}
 [data-theme="dark"] .pill.closed{color:#6ee7b7}
 [data-theme="dark"] .pill.other{color:#a5b4fc}
+[data-theme="dark"] .pill.ex-done{color:#6ee7b7}
 .age-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:.7rem;font-weight:800;white-space:nowrap;background:rgba(5,150,105,.12);color:#047857}
 .age-pill.warn{background:rgba(217,119,6,.15);color:#b45309}
 .age-pill.late{background:rgba(220,38,38,.14);color:#b91c1c}
@@ -338,6 +340,9 @@ tbody tr:last-child td{border-bottom:0}
 .issue-form .call-panel textarea.input{height:52px;min-height:52px}
 .issue-form .chips{margin-top:3px;min-height:20px}
 .issue-form .date-add{margin-top:3px;gap:6px}
+/* Follow-up date input sits on the same line as Refund amount / reason. */
+.issue-form .chips-field .date-add{margin-top:0}
+.issue-form .chips-field .chips{margin-top:4px}
 .issue-form .dupe-warn{padding:8px 10px}
 /* Small issue-code filter beside the refund report count */
 .modal-head .rep-filter{display:inline-block;width:auto;max-width:190px;height:32px;padding:4px 9px;margin-inline-start:8px;font-size:.74rem;font-weight:700;border-radius:9px;vertical-align:middle}
@@ -571,7 +576,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.2';
+const APP_VERSION = '1.7.3';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -609,7 +614,7 @@ const DICT = {
     'dash.title':'لوحة التحكم','dash.total':'إجمالي الشكاوى','dash.open':'شكاوى مفتوحة','dash.pending':'قيد الانتظار','dash.pending48':'انتظار +48 ساعة','dash.escalated':'تم تصعيدها','dash.closed':'مغلقة','dash.today':'أُضيفت اليوم','dash.imported':'مستوردة','dash.byStatus':'حسب الحالة','dash.byBranch':'أعلى الفروع','dash.byIssue':'أكثر المشكلات','dash.trend':'آخر 6 أشهر','dash.recent':'أحدث الشكاوى','dash.empty':'لا توجد بيانات بعد — أضف أول شكوى أو استورد ملف Excel.',
     'dash.reports':'تقارير سريعة','dash.reportsSub':'الريفاند والمشكلات الرئيسية — اضغط أي بطاقة للتفاصيل والتصدير','dash.refund':'إجمالي الريفاند','dash.currency':'ج.م','dash.refundDone':'اتعمل','dash.refundPending':'لسه','dash.refundTotal':'الإجمالي','dash.repOpen':'اضغط للتفاصيل والتصدير','dash.repCodeHint':'{o} مفتوحة · {c} مغلقة','dash.reportTitle':'تقرير {name}','dash.reportRefundTitle':'تقرير الريفاند','dash.reportCount':'عدد الشكاوى: {n}','dash.refundCode':'كود المشكلة','dash.refundCodeAll':'كل أكواد المشكلة','dash.reportEmpty':'لا توجد شكاوى في هذا التقرير','dash.reportOpenComplaints':'فتح في الشكاوى','dash.reportExport':'تصدير Excel','dash.reportShown':'عرض أول {s} من {n} — التصدير يشمل الكل','dash.refundDoneSum':'اتعمل: {n} · {v} {c}','dash.refundPendSum':'لسه: {n} · {v} {c}','dash.amount':'المبلغ','dash.reason':'سبب الريفاند','dash.closingDate':'تاريخ الإغلاق',
     'comp.title':'الشكاوى','comp.sub':'ابحث، صفِّ، وتابع كل الشكاوى','comp.search':'ابحث بالاسم أو الرقم أو التكت أو الكود…','comp.status':'الحالة','comp.branch':'الفرع','comp.destination':'جهة الشكوى','comp.issueCode':'كود المشكلة','comp.handledBy':'المسؤول','comp.from':'من تاريخ','comp.to':'إلى تاريخ','comp.all':'الكل','comp.count':'{n} شكوى','comp.page':'صفحة {p} من {t}','comp.noResults':'لا توجد نتائج مطابقة للفلاتر الحالية','comp.ticket':'التكت','comp.customer':'العميل','comp.contact':'الموبايل','comp.issue':'المشكلة','comp.date':'التاريخ','comp.age':'مدة الشكوى','comp.ageDays':'{n} يوم','comp.ageTitle':'مفتوحة من {d}','comp.actions':'إجراءات','comp.sortNew':'الأحدث','comp.sortOld':'الأقدم','comp.sortName':'الاسم','comp.clearFilters':'مسح الفلاتر','comp.showing':'عرض {a}–{b} من {n}',
-    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.exc48h':'48 ساعة','form.excWeek':'أسبوع','form.excMonth':'شهر','form.excManual':'اختيار يوم','form.excQuickHint':'اختار مدة جاهزة أو حدّد التاريخ بنفسك.','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.closedDateAuto':'تم تسجيل تاريخ الإغلاق تلقائياً: {d}','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.dupHint':'اضغط على أي شكوى لفتحها وتعديلها','form.dupOpen':'فتح الشكوى للتعديل','form.dupLeave':'سيتم فتح الشكوى السابقة وقفل النموذج الحالي. متابعة؟','form.dupIssueNone':'بدون كود','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
+    'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.exc48h':'48 ساعة','form.excWeek':'أسبوع','form.excMonth':'شهر','form.excManual':'اختيار يوم','form.excQuickHint':'فترة الاستثناء: اختار مدة جاهزة أو حدّد التاريخ — مستقلة عن علامة Exception.','form.excDoneHint':'العميل استلم الاستثناء من الفرع','form.excPeriodHint':'فترة الاستثناء حتى {d}','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.closedDateAuto':'تم تسجيل تاريخ الإغلاق تلقائياً: {d}','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.dupHint':'اضغط على أي شكوى لفتحها وتعديلها','form.dupOpen':'فتح الشكوى للتعديل','form.dupLeave':'سيتم فتح الشكوى السابقة وقفل النموذج الحالي. متابعة؟','form.dupIssueNone':'بدون كود','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
     'status.Pending':'قيد الانتظار','status.Pending 48H':'انتظار +48س','status.Escalated':'مُصعّدة','status.Closed':'مغلقة',
     'trash.title':'المحذوفات','trash.sub':'الشكاوى المحذوفة يمكن استرجاعها','trash.empty':'سلة المحذوفات فارغة','trash.deletedAt':'تاريخ الحذف','trash.deletedBy':'حذفها','trash.purgeWarn':'سيتم حذف الشكوى نهائياً ولا يمكن استرجاعها. متأكد؟','trash.restored':'تم استرجاع الشكوى','trash.purged':'تم الحذف نهائياً',
     'import.title':'استيراد من Excel','import.sub':'ارفع ملف .xlsx أو .xls أو .csv بنفس أعمدة الشيت','import.drop':'اسحب الملف هنا أو اضغط للاختيار','import.dropHint':'xlsx · xls · csv — حتى 20 ألف صف','import.preview':'معاينة','import.rows':'صفوف صالحة','import.dups':'مكررة (نفس الشكوى)','import.skipDup':'تخطي الصفوف المكررة','import.start':'بدء الاستيراد','import.done':'تم استيراد {n} شكوى','import.none':'لم يتم العثور على صفوف صالحة في الملف','import.file':'الملف','import.mapping':'مطابقة الأعمدة','import.template':'تحميل قالب فارغ','import.needFile':'اختر ملفاً أولاً','import.busy':'جارٍ قراءة الملف…','import.year':'سنة الشيت (للتواريخ بدون سنة)','import.order':'ترتيب التاريخ في الملف','import.dmy':'يوم / شهر','import.mdy':'شهر / يوم','import.swap':'عكس اليوم والشهر في خلايا التواريخ','import.dateHint':'راجع عمود التاريخ في المعاينة قبل البدء — خصوصاً لو الشيت مسجّل يوم/شهر.','import.autoPrevYear':'اكتشاف الشكاوى المرحّلة من السنة السابقة تلقائياً','import.autoPrevHint':'الشكاوى القديمة (مثلاً 2025) اللي تاريخها من غير سنة بتتحدد من تاريخ الإغلاق أو ترتيب الصفوف وتتسجل بالسنة السابقة بدل سنة الشيت.','import.prevYearDetected':'تم اكتشاف {n} شكوى بتاريخ السنة السابقة ({y}) تلقائياً.','import.progress':'جارٍ الحفظ… {a} من {n}','import.sync':'تم الاستيراد — جارٍ رفع {n} شكوى للشيت في الخلفية','import.noIdb':'التخزين المؤقت محدود — افتح التطبيق في نافذة عادية عشان الاستيراد الكبير يتحفظ كامل.','import.headerless':'لم يتم العثور على صف عناوين — تم تخمين الأعمدة بترتيب شيت 2026 (Start Call أولاً). راجع المطابقة أدناه.','import.mapManual':'مطابقة الأعمدة يدوياً','import.mapHint':'اختر اسم الحقل المقابل لكل عمود — أي تغيير يعيد قراءة التواريخ فوراً.','import.sample':'مثال','import.field':'الحقل','import.dupMode':'مفتاح كشف التكرار','import.dup_phone_date':'الموبايل + التاريخ','import.dup_phone_date_code':'الموبايل + التاريخ + كود المشكلة','import.dup_phone_date_desc':'الموبايل + التاريخ + الوصف','import.dup_phone_desc_handled_code':'الموبايل + الوصف + تمت المعالجة بواسطة + كود المشكلة','import.dup_phone':'الموبايل فقط (أقصى تشديد)','import.dup_ticket':'التكت فقط','import.dupBreak':'موجود عندك: {a} · مكرر داخل الملف: {b}','import.dupChipExisting':'موجود','import.dupChipFile':'بالملف','import.dupCol':'مكرر؟','import.dupNone':'—','import.dupHint':'التكرار بيتكشف بنفس الموبايل + نفس تاريخ الشكوى (أو المفتاح اللي تختاره). الصفوف دي بتتخطى تلقائيًا ومش بتتحفظ.','import.clearFile':'مسح الملف واختيار ملف آخر','import.clearDone':'تم مسح الملف — تقدر ترفع ملف تاني','import.failed':'حصلت مشكلة أثناء الحفظ — الملف لسه في المعاينة. تقدر تمسحه وتنزل ملف تاني، أو تجرب «بدء الاستيراد» تاني.','import.cancelling':'جارٍ إلغاء الاستيراد…','import.cancelled':'تم إلغاء الاستيراد — اتحفظ {n} شكوى لحد دلوقتي','import.partial':'تم الحفظ جزئياً — راجع الشكاوى قبل ما ترفع ملف تاني.','import.allDup':'كل الصفوف في الملف موجودة بالفعل أو مكررة — مفيش جديد يتضاف.',
@@ -650,7 +655,7 @@ const DICT = {
     'dash.title':'Dashboard','dash.total':'Total complaints','dash.open':'Open','dash.pending':'Pending','dash.pending48':'Pending +48h','dash.escalated':'Escalated','dash.closed':'Closed','dash.today':'Added today','dash.imported':'Imported','dash.byStatus':'By status','dash.byBranch':'Top branches','dash.byIssue':'Top issue codes','dash.trend':'Last 6 months','dash.recent':'Latest complaints','dash.empty':'No data yet — add your first complaint or import an Excel file.',
     'dash.reports':'Quick reports','dash.reportsSub':'Refunds and key issue codes — click a card for details and export','dash.refund':'Total refunds','dash.currency':'EGP','dash.refundDone':'Done','dash.refundPending':'Pending','dash.refundTotal':'Total','dash.repOpen':'Click for details and export','dash.repCodeHint':'{o} open · {c} closed','dash.reportTitle':'{name} report','dash.reportRefundTitle':'Refund report','dash.reportCount':'Complaints: {n}','dash.refundCode':'Issue code','dash.refundCodeAll':'All issue codes','dash.reportEmpty':'No complaints in this report','dash.reportOpenComplaints':'Open in Complaints','dash.reportExport':'Export Excel','dash.reportShown':'Showing first {s} of {n} — export includes all','dash.refundDoneSum':'Done: {n} · {v} {c}','dash.refundPendSum':'Pending: {n} · {v} {c}','dash.amount':'Amount','dash.reason':'Refund reason','dash.closingDate':'Closing date',
     'comp.title':'Complaints','comp.sub':'Search, filter and follow up every complaint','comp.search':'Search name, phone, ticket, code…','comp.status':'Status','comp.branch':'Branch','comp.destination':'Destination','comp.issueCode':'Issue code','comp.handledBy':'Handled by','comp.from':'From','comp.to':'To','comp.all':'All','comp.count':'{n} complaints','comp.page':'Page {p} of {t}','comp.noResults':'No results match the current filters','comp.ticket':'Ticket','comp.customer':'Customer','comp.contact':'Phone','comp.issue':'Issue','comp.date':'Date','comp.age':'Days open','comp.ageDays':'{n}d','comp.ageTitle':'Open since {d}','comp.actions':'Actions','comp.sortNew':'Newest','comp.sortOld':'Oldest','comp.sortName':'Name','comp.clearFilters':'Clear filters','comp.showing':'Showing {a}–{b} of {n}',
-    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.exc48h':'48 hours','form.excWeek':'1 week','form.excMonth':'1 month','form.excManual':'Pick a day','form.excQuickHint':'Pick a ready-made duration or choose the date yourself.','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.closedDateAuto':'Closing date was auto-filled: {d}','form.dup':'{n} previous complaint(s) use the same phone number.','form.dupHint':'Click any complaint to open and edit it','form.dupOpen':'Open complaint for editing','form.dupLeave':'This opens the previous complaint and closes the current form. Continue?','form.dupIssueNone':'No code','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
+    'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.exc48h':'48 hours','form.excWeek':'1 week','form.excMonth':'1 month','form.excManual':'Pick a day','form.excQuickHint':'Exception period: pick a ready-made duration or choose the date yourself — independent of the Exception checkbox.','form.excDoneHint':'Customer received the exception at the branch','form.excPeriodHint':'Exception period until {d}','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.closedDateAuto':'Closing date was auto-filled: {d}','form.dup':'{n} previous complaint(s) use the same phone number.','form.dupHint':'Click any complaint to open and edit it','form.dupOpen':'Open complaint for editing','form.dupLeave':'This opens the previous complaint and closes the current form. Continue?','form.dupIssueNone':'No code','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
     'status.Pending':'Pending','status.Pending 48H':'Pending 48H','status.Escalated':'Escalated','status.Closed':'Closed',
     'trash.title':'Trash','trash.sub':'Deleted complaints can be restored','trash.empty':'Trash is empty','trash.deletedAt':'Deleted at','trash.deletedBy':'Deleted by','trash.purgeWarn':'This will permanently delete the complaint. Continue?','trash.restored':'Complaint restored','trash.purged':'Deleted permanently',
     'import.title':'Import from Excel','import.sub':'Upload .xlsx, .xls or .csv with the same sheet columns','import.drop':'Drop the file here or click to choose','import.dropHint':'xlsx · xls · csv — up to 20,000 rows','import.preview':'Preview','import.rows':'Valid rows','import.dups':'Duplicates (same complaint)','import.skipDup':'Skip duplicate rows','import.start':'Start import','import.done':'Imported {n} complaints','import.none':'No valid rows found in this file','import.file':'File','import.mapping':'Column mapping','import.template':'Download empty template','import.needFile':'Choose a file first','import.busy':'Reading file…','import.year':'Sheet year (dates without a year)','import.order':'Date order in the file','import.dmy':'Day / Month','import.mdy':'Month / Day','import.swap':'Swap day and month in date cells','import.dateHint':'Check the date column in the preview before starting — especially for day/month sheets.','import.autoPrevYear':'Auto-detect complaints carried over from the previous year','import.autoPrevHint':'Old complaints (e.g. 2025) with dates that have no year are detected from their closing date or the row order and saved with the previous year instead of the sheet year.','import.prevYearDetected':'{n} complaint(s) with dates in the previous year ({y}) were detected automatically.','import.progress':'Saving… {a} of {n}','import.sync':'Imported — uploading {n} complaint(s) to the sheet in the background','import.noIdb':'Temporary storage is limited — open the app in a normal window so a large import is fully saved.','import.headerless':'No header row found — columns were guessed with the 2026 sheet order (Start Call first). Check the mapping below.','import.mapManual':'Map columns manually','import.mapHint':'Pick the matching field for each column — any change re-reads the dates instantly.','import.sample':'Sample','import.field':'Field','import.dupMode':'Duplicate detection key','import.dup_phone_date':'Phone + date','import.dup_phone_date_code':'Phone + date + issue code','import.dup_phone_date_desc':'Phone + date + description','import.dup_phone_desc_handled_code':'Phone + description + handled by + issue code','import.dup_phone':'Phone only (strictest)','import.dup_ticket':'Ticket only','import.dupBreak':'Already in CRM: {a} · repeated in file: {b}','import.dupChipExisting':'Existing','import.dupChipFile':'In file','import.dupCol':'Duplicate?','import.dupNone':'—','import.dupHint':'Duplicates are detected by the same phone + same complaint date (or the key you choose). Those rows are skipped automatically and are not saved.','import.clearFile':'Remove file & choose another','import.clearDone':'File cleared — you can upload another one','import.failed':'Something went wrong while saving — the file is still in the preview. You can remove it and upload another file, or try Start import again.','import.cancelling':'Cancelling the import…','import.cancelled':'Import cancelled — {n} complaint(s) were saved so far','import.partial':'Saved partially — review the complaints before uploading another file.','import.allDup':'All rows in this file already exist or are duplicates — nothing new to add.',
@@ -2982,6 +2987,35 @@ function issueAgeDays(i) {
   const n = Math.round((b - a) / 86400000);
   return n > 0 ? n : 0;
 }
+/* Badge next to the ticket: EX-Done (green) when the customer received the
+   exception at the branch, otherwise the exception period (purple), e.g.
+   EX-48H, EX-1W, EX-1M. */
+function exceptionPeriodCode(i) {
+  const kind = String((i && i.exceptionPeriod) || '');
+  if (kind === '48h') return 'EX-48H';
+  if (kind === 'week') return 'EX-1W';
+  if (kind === 'month') return 'EX-1M';
+  const end = dayKeyOf(i && i.exceptionEnd);
+  if (!end) return 'EX';
+  const ref = dayKeyOf(i.updatedAt) || todayISO();
+  const diff = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(ref + 'T00:00:00Z')) / 86400000);
+  if (diff === 2) return 'EX-48H';
+  if (diff === 7) return 'EX-1W';
+  if (diff >= 28 && diff <= 31) return 'EX-1M';
+  if (diff > 0) return 'EX-' + diff + 'D';
+  return 'EX';
+}
+function exceptionBadge(i) {
+  if (!i) return '';
+  if (i.exception) {
+    return ' <span class="pill ex-done" title="' + esc(t('form.excDoneHint')) + '">EX-Done</span>';
+  }
+  if (i.exceptionEnd) {
+    const code = exceptionPeriodCode(i);
+    return ' <span class="pill other" title="' + esc(t('form.excPeriodHint', { d: fmtDate(i.exceptionEnd) })) + '">' + esc(code) + '</span>';
+  }
+  return '';
+}
 function issueAgeBadge(i) {
   if (OPEN_STATUSES.indexOf(i.status) < 0) return '<span class="muted">—</span>';
   const n = issueAgeDays(i);
@@ -3014,7 +3048,7 @@ function renderTable() {
     '</tr></thead><tbody>' +
     rows.map((i) => (
       '<tr>' +
-        '<td class="mono t-main">#' + esc(i.ticket) + (i.exception ? ' <span class="pill other" style="padding:1px 6px;font-size:.62rem">EX</span>' : '') + '</td>' +
+        '<td class="mono t-main">#' + esc(i.ticket) + exceptionBadge(i) + '</td>' +
         '<td><div class="t-main">' + esc(i.customerName || '—') + '</div><div class="t-sub mono">' + esc(i.contactNumber || '') + '</div></td>' +
         '<td><div>' + esc(i.issueCode || '—') + '</div><div class="t-sub">' + esc(i.branch || '') + (i.destination ? ' · ' + esc(i.destination) : '') + '</div></td>' +
         '<td>' + statusPill(i.status) + '</td>' +
@@ -3090,6 +3124,7 @@ function closeModal() { $('#modalRoot').innerHTML = ''; }
 /* ============================ Issue form ================================ */
 let formIssue = null;
 let formDates = { secondCall: [], followUp: [] };
+let formExceptionKind = '';
 
 function maxSeq(list) { return (list || state.issues).reduce((m, i) => Math.max(m, Number(i.seq) || 0), 0); }
 function nextTicket() { return String(1000 + maxSeq() + 1); }
@@ -3120,8 +3155,8 @@ function fldSelect(name, label, options, full) {
 function chipsField(name, label) {
   return '<div class="field chips-field"><label>' + label + '</label>' +
     '<input type="hidden" id="ff-' + name + '">' +
-    '<div class="chips" id="chips-' + name + '"></div>' +
     '<div class="date-add"><input class="input" type="date" id="add-' + name + '"><button type="button" class="btn sm" onclick="addDate(\'' + name + '\')">' + t('form.addDate') + '</button></div>' +
+    '<div class="chips" id="chips-' + name + '"></div>' +
   '</div>';
 }
 
@@ -3267,6 +3302,7 @@ function openIssueForm(id) {
     secondCall: String(formIssue.secondCall || '').split(',').map((s) => s.trim()).filter(Boolean),
     followUp: String(formIssue.followUp || '').split(',').map((s) => s.trim()).filter(Boolean)
   };
+  formExceptionKind = String(formIssue.exceptionPeriod || '');
 
   const isNew = !id;
   const body =
@@ -3295,7 +3331,7 @@ function openIssueForm(id) {
       '<div class="field"><label>' + t('form.exception') + '</label><label class="check"><input type="checkbox" id="ff-exception" onchange="toggleException(this.checked)">' + t('form.exception') + '</label></div>' +
       '<div class="field span3"><label for="ff-exceptionEnd">' + t('form.exceptionEnd') + '</label>' +
         '<div class="row wrap" style="gap:8px;align-items:center">' +
-          '<input class="input" id="ff-exceptionEnd" type="date" style="width:auto;min-width:170px" onchange="syncExceptionQuickUI()">' +
+          '<input class="input" id="ff-exceptionEnd" type="date" style="width:auto;min-width:170px" onchange="onExceptionEndInput()">' +
           '<div class="row wrap" id="excQuick" style="gap:6px">' +
             '<button type="button" class="btn sm" data-exc="48h" onclick="setExceptionQuick(\'48h\')">' + t('form.exc48h') + '</button>' +
             '<button type="button" class="btn sm" data-exc="week" onclick="setExceptionQuick(\'week\')">' + t('form.excWeek') + '</button>' +
@@ -3348,9 +3384,10 @@ function onStatusChange(v) {
   }
 }
 
+/* "Exception" is an independent checkbox: it means the customer came to the
+   branch and received the exception (EX-Done). It does not enable, disable or
+   require Exception End Date — that field only stores the exception period. */
 function toggleException(on) {
-  const el = $('#ff-exceptionEnd');
-  if (el) el.disabled = !on;
   syncExceptionQuickUI();
 }
 /* Quick exception durations: 48 hours = +2 days, 1 week = +7 days, 1 month =
@@ -3373,12 +3410,10 @@ function exceptionQuickDate(kind) {
   return normDateVal(d);
 }
 function setExceptionQuick(kind) {
-  const chk = $('#ff-exception');
-  if (chk) chk.checked = true;
-  toggleException(true);
   const el = $('#ff-exceptionEnd');
   if (!el) return;
   if (kind === 'manual') {
+    formExceptionKind = '';
     try { el.focus(); } catch (_) {}
     openPicker(el);
     syncExceptionQuickUI();
@@ -3386,14 +3421,28 @@ function setExceptionQuick(kind) {
   }
   const v = exceptionQuickDate(kind);
   if (v) el.value = v;
-  syncExceptionQuickUI();
+  formExceptionKind = kind;
   try { el.focus(); } catch (_) {}
+  syncExceptionQuickUI();
+}
+function onExceptionEndInput() {
+  const el = $('#ff-exceptionEnd');
+  const v = el ? el.value : '';
+  let kind = '';
+  if (v) {
+    if (v === exceptionQuickDate('48h')) kind = '48h';
+    else if (v === exceptionQuickDate('week')) kind = 'week';
+    else if (v === exceptionQuickDate('month')) kind = 'month';
+  }
+  /* Keep a previously chosen quick period if the date was not changed. */
+  if (!kind && v && formExceptionKind && v === formIssue.exceptionEnd) kind = formExceptionKind;
+  formExceptionKind = kind;
+  syncExceptionQuickUI();
 }
 function syncExceptionQuickUI() {
-  const on = !!($('#ff-exception') && $('#ff-exception').checked);
   const v = ($('#ff-exceptionEnd') || {}).value || '';
   $$('#excQuick [data-exc]').forEach((b) => {
-    b.classList.toggle('quick-on', on && !!v && v === exceptionQuickDate(b.getAttribute('data-exc')));
+    b.classList.toggle('quick-on', !!v && v === exceptionQuickDate(b.getAttribute('data-exc')));
   });
 }
 function addDate(key) {
@@ -3480,6 +3529,7 @@ async function saveForm() {
   ['startCall','closingDate','branch','destination','mobileType','soldBy','customerName','contactNumber','description','finalConclusion','status','handledBy','issueCode','exceptionEnd','amountRefund','refundReason','note']
     .forEach((f) => { issue[f] = g('ff-' + f); });
   issue.exception = !!($('#ff-exception') && $('#ff-exception').checked);
+  issue.exceptionPeriod = issue.exceptionEnd ? (formExceptionKind || '') : '';
   issue.secondCall = g('ff-secondCall') || formDates.secondCall.join(', ');
   issue.followUp = g('ff-followUp') || formDates.followUp.join(', ');
   // A closed complaint always carries a closing date (also fixes older records).
@@ -3533,7 +3583,9 @@ function viewIssue(id) {
         kv(t('form.finalConclusion'), i.finalConclusion, true) +
         kv(t('form.secondCall'), i.secondCall) + kv(t('form.followUp'), i.followUp) +
         kv(t('form.closingDate'), i.closingDate) + kv(t('form.amountRefund'), i.amountRefund) +
-        kv(t('form.refundReason'), i.refundReason) + kv(t('form.exception'), i.exception ? t('common.yes') + (i.exceptionEnd ? ' — ' + i.exceptionEnd : '') : t('common.no')) +
+        kv(t('form.refundReason'), i.refundReason) +
+        kv(t('form.exception'), i.exception ? t('common.yes') : t('common.no')) +
+        kv(t('form.exceptionEnd'), i.exceptionEnd ? fmtDate(i.exceptionEnd) : '') +
         kv(t('form.note'), i.note, true) +
       '</div>' +
       '<div class="small muted" style="margin-top:14px">' + t('form.createdBy') + ': ' + esc(i.createdBy || '—') + ' · ' + esc(fmtDateTime(i.createdAt)) +
@@ -4119,7 +4171,8 @@ function openArchived(id) {
         row(t('form.handledBy'), esc(i.handledBy || '—')) +
         row(t('form.description'), esc(i.description || '—')) +
         row(t('form.finalConclusion'), esc(i.finalConclusion || '—')) +
-        row(t('form.exception'), i.exception ? t('common.yes') + (i.exceptionEnd ? ' — ' + esc(fmtDate(i.exceptionEnd)) : '') : t('common.no')) +
+        row(t('form.exception'), i.exception ? esc(t('common.yes')) : esc(t('common.no'))) +
+        row(t('form.exceptionEnd'), esc(fmtDate(i.exceptionEnd) || '—')) +
         row(t('form.amountRefund'), esc(i.amountRefund || '—')) +
         row(t('form.refundReason'), esc(i.refundReason || '—')) +
         row(t('form.note'), esc(i.note || '—')) +
@@ -4572,8 +4625,10 @@ async function pullFromSheet(silent) {
     if (cur) {
       const a = cur.updatedAt || cur.createdAt || '', b = inc.updatedAt || inc.createdAt || '';
       if (remoteTimeNewer(b, a)) {
-        const seq = cur.seq, id = cur.id;
+        const seq = cur.seq, id = cur.id, prevExcEnd = cur.exceptionEnd || '';
         Object.assign(cur, inc, { id, seq, synced: 1, everSynced: 1, sheetDeleted: 0, deleteFallback: inc.deleted ? 1 : 0 });
+        /* Local period tag stays valid only if the end date did not change. */
+        if ((cur.exceptionEnd || '') !== prevExcEnd) delete cur.exceptionPeriod;
         if (!inc.deleted) delete cur._restore;
         changed.push(cur); updated++;
       } else if (cur.everSynced !== 1) {
@@ -6676,6 +6731,7 @@ window.renderCallBox = renderCallBox;
 window.openPicker = openPicker;
 window.toggleException = toggleException;
 window.setExceptionQuick = setExceptionQuick;
+window.onExceptionEndInput = onExceptionEndInput;
 window.syncExceptionQuickUI = syncExceptionQuickUI;
 window.onSearch = onSearch;
 window.setFilter = setFilter;
