@@ -18,6 +18,7 @@ var LIVE_REV_KEY = "crmh_live_rev";
 var LIVE_DELTA_PREFIX = "crmh_delta_";
 var LIVE_DELTA_TTL = 21600;
 var LIVE_DELTA_MAX = 120;
+var LIVE_DELTA_DIRECT_MAX = 30;
 var CLEARED_KEY = "crmh_cleared_at";
 
 /* Server time of the last "wipe everything" (v8). Clients that pull after a
@@ -133,6 +134,81 @@ function collectLiveDelta(since, revNow) {
   return out;
 }
 
+function deltaKeyCount(delta) {
+  var n = 0, maps = [delta.ids, delta.tickets, delta.delIds, delta.delTickets];
+  for (var m = 0; m < maps.length; m++) {
+    var o = maps[m] || {};
+    for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) n++; }
+  }
+  return n;
+}
+
+function headCol(head, name) {
+  for (var c = 0; c < head.length; c++) {
+    if (String(head[c] || "").trim() === name) return c + 1;
+  }
+  return 0;
+}
+
+/* Rows whose CRM ID or Ticket is in the delta. Reads only the two key columns
+   to locate rows, then the matching rows themselves. */
+function readLiveDeltaRows(sh, delta) {
+  var wantIds = delta.ids || {}, wantTk = delta.tickets || {};
+  var wantIdN = deltaKeyCount({ ids: wantIds }), wantTkN = deltaKeyCount({ tickets: wantTk });
+  if (!wantIdN && !wantTkN) return [];
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var idCol = headCol(head, "CRM ID"), tkCol = headCol(head, "Ticket");
+  var maxCol = Math.max(idCol, tkCol);
+  if (maxCol <= 0) return [];
+  var vals = sh.getRange(2, 1, last - 1, maxCol).getValues();
+  var rows = [], seen = {};
+  for (var i = 0; i < vals.length; i++) {
+    var id = idCol > 0 ? String(vals[i][idCol - 1] || "").trim() : "";
+    var tk = tkCol > 0 ? String(vals[i][tkCol - 1] || "").trim() : "";
+    if ((id && wantIds["k" + id]) || (tk && wantTk["k" + tk])) {
+      var rn = i + 2;
+      if (!seen[rn]) { seen[rn] = 1; rows.push(rn); }
+    }
+  }
+  return readRowsAt(sh, head, rows);
+}
+
+function readRowsAt(sh, head, rows) {
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var vals = sh.getRange(rows[i], 1, 1, head.length).getValues()[0];
+    var o = rowToObj(head, vals);
+    if (String(o["CRM ID"] || o["Ticket"] || "").trim()) out.push(o);
+  }
+  return out;
+}
+
+function rowsToObjs(head, rows) {
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var o = rowToObj(head, rows[i]);
+    if (String(o["CRM ID"] || o["Ticket"] || "").trim()) out.push(o);
+  }
+  return out;
+}
+
+function rowToObj(head, vals) {
+  var o = {};
+  for (var c = 0; c < head.length; c++) {
+    var v = vals[c];
+    if (v instanceof Date) {
+      var dt = String(head[c]).indexOf("At") >= 0;
+      v = dt
+        ? Utilities.formatDate(v, "GMT", "yyyy-MM-dd'T'HH:mm:ss'Z'")
+        : Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    }
+    o[String(head[c])] = v;
+  }
+  return o;
+}
+
 function filterLiveRecords(records, delta) {
   var out = [];
   for (var i = 0; i < (records || []).length; i++) {
@@ -170,7 +246,7 @@ function doGet(e) {
       if (since && revNow === since && waitMs > 0) {
         var deadline = Date.now() + waitMs;
         while (revNow === since && Date.now() < deadline) {
-          Utilities.sleep(180);
+          Utilities.sleep(120);
           revNow = liveRev();
         }
       }
@@ -188,10 +264,21 @@ function doGet(e) {
       if (since) {
         var delta = collectLiveDelta(since, revNow);
         if (delta) {
+          /* Normal saves/deletes touch a few rows. Read only those rows
+             instead of transferring the whole CRM-Live tab on every change;
+             big batches (bulk import) still use the single full read. */
+          var recsOut, delOut = [];
+          if (deltaKeyCount(delta) <= LIVE_DELTA_DIRECT_MAX) {
+            recsOut = readLiveDeltaRows(t.sh, delta);
+            if (dsh) delOut = readDeletedDeltaRows(dsh, delta);
+          } else {
+            recsOut = filterLiveRecords(readAll(t.sh), delta);
+            if (dsh) delOut = filterDeletedRows(readDeleted(dsh), delta);
+          }
           return json({
             ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, delta: true,
-            records: filterLiveRecords(readAll(t.sh), delta),
-            deleted: dsh ? filterDeletedRows(readDeleted(dsh), delta) : [],
+            records: recsOut,
+            deleted: delOut,
             clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
           });
         }
@@ -333,7 +420,7 @@ function doPost(e) {
       lock2.waitLock(25000);
       try {
         var recs = action === "upsert" ? [body.record] : (body.records || []);
-        var tomb = t.archive ? null : deletedIndex(deletedSheet(ss));
+        var tomb = t.archive ? null : deletedIndexMini(deletedSheet(ss));
         /* Old queued edits from before a global wipe must not reappear. A
            device that has already pulled the wipe marker (epoch matches) may
            write anything, including re-imported historical rows with old
@@ -373,24 +460,8 @@ function json(o) {
 function readAll(sh) {
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();
-  var out = [];
-  for (var i = 0; i < vals.length; i++) {
-    var o = {};
-    for (var c = 0; c < head.length; c++) {
-      var v = vals[i][c];
-      if (v instanceof Date) {
-        var dt = String(head[c]).indexOf("At") >= 0;
-        v = dt
-          ? Utilities.formatDate(v, "GMT", "yyyy-MM-dd'T'HH:mm:ss'Z'")
-          : Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd");
-      }
-      o[String(head[c])] = v;
-    }
-    if (String(o["CRM ID"] || o["Ticket"] || "").trim()) out.push(o);
-  }
-  return out;
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  return rowsToObjs(head, sh.getRange(2, 1, last - 1, head.length).getValues());
 }
 
 function ensureHeader(sh) {
@@ -587,6 +658,43 @@ function readDeleted(sh) {
       "Deleted By": String(cb == null ? "" : row[cb]).trim(),
       "Updated At": userTimeCell(cu == null ? "" : row[cu])
     });
+  }
+  return out;
+}
+
+/* Minimal tombstone lookup (ID/Ticket only): enough for upsertMany to block
+   resurrections / reused tickets without parsing the whole tombstone tab. */
+function deletedIndexMini(sh) {
+  ensureDeletedHeader(sh);
+  var ids = {}, tickets = {};
+  var last = sh.getLastRow();
+  if (last < 2) return { ids: ids, tickets: tickets };
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  var ci = headCol(head, "CRM ID") - 1, ct = headCol(head, "Ticket") - 1;
+  if (ci < 0 && ct < 0) return { ids: ids, tickets: tickets };
+  var vals = sh.getRange(2, 1, last - 1, Math.max(ci, ct) + 1).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (ci >= 0) {
+      var id = String(vals[i][ci] == null ? "" : vals[i][ci]).trim();
+      if (id) ids[id] = 1;
+    }
+    if (ct >= 0) {
+      var tk = String(vals[i][ct] == null ? "" : vals[i][ct]).trim();
+      if (tk) tickets[tk] = 1;
+    }
+  }
+  return { ids: ids, tickets: tickets };
+}
+
+/* Deleted rows referenced by a live-pull delta (deletes since `since`). */
+function readDeletedDeltaRows(sh, delta) {
+  var wantIds = (delta && delta.delIds) || {}, wantTks = (delta && delta.delTickets) || {};
+  if (!deltaKeyCount({ delIds: wantIds }) && !deltaKeyCount({ delTickets: wantTks })) return [];
+  var rows = readDeleted(sh);
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var id = rows[i]["CRM ID"], tk = rows[i]["Ticket"];
+    if ((id && wantIds["k" + id]) || (tk && wantTks["k" + tk])) out.push(rows[i]);
   }
   return out;
 }
