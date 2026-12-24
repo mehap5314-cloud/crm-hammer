@@ -470,6 +470,7 @@ td .btn.sm{padding:4px 9px}
 .cust-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .cust-bar .input{flex:1;min-width:210px}
 .cust-top{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:99px;background:rgba(13,148,136,.13);color:var(--brand);font-size:.7rem;font-weight:800}
+.back-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -581,7 +582,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.5';
+const APP_VERSION = '1.7.6';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -618,7 +619,7 @@ const DICT = {
     'login.title':'CRM','login.sub':'سجّل الدخول للمتابعة إلى CRM Hammer','login.user':'اسم المستخدم','login.pass':'كلمة المرور','login.demo':'الدخول الافتراضي: admin / admin123 — غيّره من الإعدادات فوراً.','login.welcome':'مرحباً بعودتك',
     'dash.title':'لوحة التحكم','dash.total':'إجمالي الشكاوى','dash.open':'شكاوى مفتوحة','dash.pending':'قيد الانتظار','dash.pending48':'انتظار +48 ساعة','dash.escalated':'تم تصعيدها','dash.closed':'مغلقة','dash.today':'أُضيفت اليوم','dash.imported':'مستوردة','dash.byStatus':'حسب الحالة','dash.byBranch':'أعلى الفروع','dash.byIssue':'أكثر المشكلات','dash.trend':'آخر 6 أشهر','dash.recent':'أحدث الشكاوى','dash.empty':'لا توجد بيانات بعد — أضف أول شكوى أو استورد ملف Excel.',
     'dash.reports':'تقارير سريعة','dash.reportsSub':'الريفاند والمشكلات الرئيسية — اضغط أي بطاقة للتفاصيل والتصدير','dash.refund':'إجمالي الريفاند','dash.currency':'ج.م','dash.refundDone':'اتعمل','dash.refundPending':'لسه','dash.refundTotal':'الإجمالي','dash.repOpen':'اضغط للتفاصيل والتصدير','dash.repCodeHint':'{o} مفتوحة · {c} مغلقة','dash.reportTitle':'تقرير {name}','dash.reportRefundTitle':'تقرير الريفاند','dash.reportCount':'عدد الشكاوى: {n}','dash.refundCode':'كود المشكلة','dash.refundCodeAll':'كل أكواد المشكلة','dash.reportEmpty':'لا توجد شكاوى في هذا التقرير','dash.reportOpenComplaints':'فتح في الشكاوى','dash.reportExport':'تصدير Excel','dash.reportShown':'عرض أول {s} من {n} — التصدير يشمل الكل','dash.refundDoneSum':'اتعمل: {n} · {v} {c}','dash.refundPendSum':'لسه: {n} · {v} {c}','dash.amount':'المبلغ','dash.reason':'سبب الريفاند','dash.closingDate':'تاريخ الإغلاق',
-    'dash.topCust':'أكثر العملاء تسجيل شكاوى','dash.topCustSub':'العملاء مرتبين حسب عدد الشكاوى — اضغط للتفاصيل والتصدير','dash.topCustUnit':'شكوى','dash.topCustTop':'الأكثر شكاوى: {name}','dash.topCustTitle':'تقرير أكثر العملاء شكاوى','dash.topCustCustomers':'عدد العملاء: {n}','dash.topCustEmpty':'لا يوجد عملاء في هذا التقرير','dash.topCustSearch':'ابحث بالاسم أو رقم الموبايل…','dash.topCustOpen':'فتح شكاوى العميل','dash.topCustPhoneMissing':'بدون رقم','dash.cust':'العميل','dash.custClosed':'مغلقة','dash.custOpen':'مفتوحة','dash.custLast':'آخر شكوى','dash.custColCount':'عدد الشكاوى','dash.topCustHint':'اضغط للترتيب والتصدير',
+    'dash.topCust':'أكثر العملاء تسجيل شكاوى','dash.topCustSub':'العملاء مرتبين حسب عدد الشكاوى — اضغط للتفاصيل والتصدير','dash.topCustUnit':'شكوى','dash.topCustTop':'الأكثر شكاوى: {name}','dash.topCustTitle':'تقرير أكثر العملاء شكاوى','dash.topCustCustomers':'عدد العملاء: {n}','dash.topCustEmpty':'لا يوجد عملاء في هذا التقرير','dash.topCustSearch':'ابحث بالاسم أو رقم الموبايل…','dash.topCustOpen':'فتح شكاوى العميل','dash.topCustPhoneMissing':'بدون رقم','dash.cust':'العميل','dash.custClosed':'مغلقة','dash.custOpen':'مفتوحة','dash.custLast':'آخر شكوى','dash.custColCount':'عدد الشكاوى','dash.topCustHint':'اضغط للترتيب والتصدير','dash.backToReport':'رجوع لتقرير أكثر العملاء','dash.backToReportHint':'يرجّعك لنفس ترتيب العملاء وبحثك اللي كنت فيه.',
     'comp.title':'الشكاوى','comp.sub':'ابحث، صفِّ، وتابع كل الشكاوى','comp.search':'ابحث بالاسم أو الرقم أو التكت أو الكود…','comp.status':'الحالة','comp.branch':'الفرع','comp.destination':'جهة الشكوى','comp.issueCode':'كود المشكلة','comp.handledBy':'المسؤول','comp.from':'من تاريخ','comp.to':'إلى تاريخ','comp.all':'الكل','comp.count':'{n} شكوى','comp.page':'صفحة {p} من {t}','comp.noResults':'لا توجد نتائج مطابقة للفلاتر الحالية','comp.ticket':'التكت','comp.customer':'العميل','comp.contact':'الموبايل','comp.issue':'المشكلة','comp.date':'التاريخ','comp.age':'مدة الشكوى','comp.ageDays':'{n} يوم','comp.ageTitle':'مفتوحة من {d}','comp.actions':'إجراءات','comp.sortNew':'الأحدث','comp.sortOld':'الأقدم','comp.sortName':'الاسم','comp.clearFilters':'مسح الفلاتر','comp.showing':'عرض {a}–{b} من {n}',
     'form.new':'شكوى جديدة','form.edit':'تعديل الشكوى','form.sCustomer':'بيانات العميل','form.sComplaint':'تفاصيل الشكوى','form.sFollow':'المتابعة والاسترجاع','form.callDate':'تاريخ المكالمة','form.callNote':'شكوى العميل / ملخص المكالمة','form.callNotePh':'اكتب هنا ما قاله العميل…','form.callAdd':'تسجيل','form.callSaved':'تم التسجيل في «النتيجة النهائية» وفي {k}','form.callNeedInput':'اكتب ملاحظة أو اختر تاريخاً أولاً','form.callHint':'الملاحظة تتسجل تلقائياً في «النتيجة النهائية» والتاريخ في هذا الحقل','form.callStatusClosed':'وتم تحويل الحالة إلى «مغلق»','form.callCloseHint':'تسجيل تاريخ الإغلاق يحوّل حالة الشكوى إلى «مغلق» تلقائياً','form.callOpenHint':'اضغط للتسجيل','form.startCall':'تاريخ أول اتصال','form.secondCall':'مكالمة أخرى','form.closingDate':'تاريخ الإغلاق','form.branch':'الفرع','form.destination':'جهة الشكوى','form.mobileType':'نوع الموبايل','form.soldBy':'البائع','form.customerName':'اسم العميل','form.contact':'رقم الموبايل','form.description':'وصف الشكوى','form.finalConclusion':'النتيجة النهائية','form.status':'الحالة','form.handledBy':'تمت المعالجة بواسطة','form.issueCode':'كود المشكلة','form.exception':'استثناء','form.exceptionEnd':'تاريخ انتهاء الاستثناء','form.exc48h':'48 ساعة','form.excWeek':'أسبوع','form.excMonth':'شهر','form.excManual':'اختيار يوم','form.excQuickHint':'فترة الاستثناء: اختار مدة جاهزة أو حدّد التاريخ — مستقلة عن علامة Exception.','form.excDoneHint':'العميل استلم الاستثناء من الفرع','form.excPeriodHint':'فترة الاستثناء حتى {d}','form.amountRefund':'قيمة الاسترجاع','form.refundReason':'سبب الاسترجاع','form.ticket':'رقم التكت','form.followUp':'مواعيد المتابعة','form.note':'ملاحظات','form.required':'من فضلك أكمل الحقول المطلوبة: الاسم ورقم الموبايل.','form.selectStatus':'اختر الحالة…','form.requiredFields':'من فضلك املأ الحقول الإجبارية: {f}','form.closedDateAuto':'تم تسجيل تاريخ الإغلاق تلقائياً: {d}','form.dup':'يوجد {n} شكوى سابقة بنفس رقم الموبايل.','form.dupHint':'اضغط على أي شكوى لفتحها وتعديلها','form.dupOpen':'فتح الشكوى للتعديل','form.dupLeave':'سيتم فتح الشكوى السابقة وقفل النموذج الحالي. متابعة؟','form.dupIssueNone':'بدون كود','form.saved':'تم حفظ الشكوى','form.createdBy':'أنشأها','form.updatedBy':'آخر تعديل','form.addDate':'إضافة','form.oldTag':'قديمة','form.ticketAuto':'يُولَّد تلقائياً لو تُرك فارغاً','form.changes':'{n} تغيير','form.noChanges':'لا توجد تغييرات',
     'status.Pending':'قيد الانتظار','status.Pending 48H':'انتظار +48س','status.Escalated':'مُصعّدة','status.Closed':'مغلقة',
@@ -660,7 +661,7 @@ const DICT = {
     'login.title':'CRM','login.sub':'Sign in to continue to CRM Hammer','login.user':'Username','login.pass':'Password','login.demo':'Default login: admin / admin123 — change it from Settings immediately.','login.welcome':'Welcome back',
     'dash.title':'Dashboard','dash.total':'Total complaints','dash.open':'Open','dash.pending':'Pending','dash.pending48':'Pending +48h','dash.escalated':'Escalated','dash.closed':'Closed','dash.today':'Added today','dash.imported':'Imported','dash.byStatus':'By status','dash.byBranch':'Top branches','dash.byIssue':'Top issue codes','dash.trend':'Last 6 months','dash.recent':'Latest complaints','dash.empty':'No data yet — add your first complaint or import an Excel file.',
     'dash.reports':'Quick reports','dash.reportsSub':'Refunds and key issue codes — click a card for details and export','dash.refund':'Total refunds','dash.currency':'EGP','dash.refundDone':'Done','dash.refundPending':'Pending','dash.refundTotal':'Total','dash.repOpen':'Click for details and export','dash.repCodeHint':'{o} open · {c} closed','dash.reportTitle':'{name} report','dash.reportRefundTitle':'Refund report','dash.reportCount':'Complaints: {n}','dash.refundCode':'Issue code','dash.refundCodeAll':'All issue codes','dash.reportEmpty':'No complaints in this report','dash.reportOpenComplaints':'Open in Complaints','dash.reportExport':'Export Excel','dash.reportShown':'Showing first {s} of {n} — export includes all','dash.refundDoneSum':'Done: {n} · {v} {c}','dash.refundPendSum':'Pending: {n} · {v} {c}','dash.amount':'Amount','dash.reason':'Refund reason','dash.closingDate':'Closing date',
-    'dash.topCust':'Top complaining customers','dash.topCustSub':'Customers ranked by complaint count — click for details and export','dash.topCustUnit':'complaints','dash.topCustTop':'Top: {name}','dash.topCustTitle':'Top complaining customers report','dash.topCustCustomers':'Customers: {n}','dash.topCustEmpty':'No customers in this report','dash.topCustSearch':'Search by name or phone…','dash.topCustOpen':"Open customer's complaints",'dash.topCustPhoneMissing':'No phone','dash.cust':'Customer','dash.custClosed':'Closed','dash.custOpen':'Open','dash.custLast':'Latest complaint','dash.custColCount':'Complaints','dash.topCustHint':'Click to rank and export',
+    'dash.topCust':'Top complaining customers','dash.topCustSub':'Customers ranked by complaint count — click for details and export','dash.topCustUnit':'complaints','dash.topCustTop':'Top: {name}','dash.topCustTitle':'Top complaining customers report','dash.topCustCustomers':'Customers: {n}','dash.topCustEmpty':'No customers in this report','dash.topCustSearch':'Search by name or phone…','dash.topCustOpen':"Open customer's complaints",'dash.topCustPhoneMissing':'No phone','dash.cust':'Customer','dash.custClosed':'Closed','dash.custOpen':'Open','dash.custLast':'Latest complaint','dash.custColCount':'Complaints','dash.topCustHint':'Click to rank and export','dash.backToReport':'Back to top customers report','dash.backToReportHint':'Returns to the same customer ranking and search you came from.',
     'comp.title':'Complaints','comp.sub':'Search, filter and follow up every complaint','comp.search':'Search name, phone, ticket, code…','comp.status':'Status','comp.branch':'Branch','comp.destination':'Destination','comp.issueCode':'Issue code','comp.handledBy':'Handled by','comp.from':'From','comp.to':'To','comp.all':'All','comp.count':'{n} complaints','comp.page':'Page {p} of {t}','comp.noResults':'No results match the current filters','comp.ticket':'Ticket','comp.customer':'Customer','comp.contact':'Phone','comp.issue':'Issue','comp.date':'Date','comp.age':'Days open','comp.ageDays':'{n}d','comp.ageTitle':'Open since {d}','comp.actions':'Actions','comp.sortNew':'Newest','comp.sortOld':'Oldest','comp.sortName':'Name','comp.clearFilters':'Clear filters','comp.showing':'Showing {a}–{b} of {n}',
     'form.new':'New complaint','form.edit':'Edit complaint','form.sCustomer':'Customer','form.sComplaint':'Complaint details','form.sFollow':'Follow-up & refund','form.callDate':'Call date','form.callNote':'Customer note / call summary','form.callNotePh':'Write what the customer said…','form.callAdd':'Save entry','form.callSaved':'Saved to Final Conclusion and {k}','form.callNeedInput':'Write a note or pick a date first','form.callHint':'The note is saved automatically to Final Conclusion and the date to this field','form.callStatusClosed':'status set to Closed','form.callCloseHint':'Adding a closing date sets the complaint status to Closed automatically','form.callOpenHint':'Click to add an entry','form.startCall':'Start call','form.secondCall':'Another call','form.closingDate':'Closing date','form.branch':'Branch','form.destination':'Destination','form.mobileType':'Mobile type','form.soldBy':'Sold by','form.customerName':'Customer name','form.contact':'Phone number','form.description':'Description','form.finalConclusion':'Final conclusion','form.status':'Status','form.handledBy':'Handled by','form.issueCode':'Issue code','form.exception':'Exception','form.exceptionEnd':'Exception end date','form.exc48h':'48 hours','form.excWeek':'1 week','form.excMonth':'1 month','form.excManual':'Pick a day','form.excQuickHint':'Exception period: pick a ready-made duration or choose the date yourself — independent of the Exception checkbox.','form.excDoneHint':'Customer received the exception at the branch','form.excPeriodHint':'Exception period until {d}','form.amountRefund':'Refund amount','form.refundReason':'Refund reason','form.ticket':'Ticket','form.followUp':'Follow-up dates','form.note':'Notes','form.required':'Please fill the required fields: name and phone.','form.selectStatus':'Select status…','form.requiredFields':'Please fill the required fields: {f}','form.closedDateAuto':'Closing date was auto-filled: {d}','form.dup':'{n} previous complaint(s) use the same phone number.','form.dupHint':'Click any complaint to open and edit it','form.dupOpen':'Open complaint for editing','form.dupLeave':'This opens the previous complaint and closes the current form. Continue?','form.dupIssueNone':'No code','form.saved':'Complaint saved','form.createdBy':'Created by','form.updatedBy':'Last update','form.addDate':'Add','form.oldTag':'old','form.ticketAuto':'Auto-generated when left empty','form.changes':'{n} change(s)','form.noChanges':'No changes',
     'status.Pending':'Pending','status.Pending 48H':'Pending 48H','status.Escalated':'Escalated','status.Closed':'Closed',
@@ -731,6 +732,8 @@ const state = {
   dedupMode: 'phone_desc_handled_code',
   refundCode: '',
   custQuery: '',
+  reportReturn: null,
+  _keepReturn: false,
   dupGroups: null,
   archive: [],
   archiveLoaded: false,
@@ -2151,6 +2154,9 @@ function navigate(view) {
   if (view === 'trash' && !can('restore')) view = 'complaints';
   if (view === 'import' && !can('import')) view = 'complaints';
   if (view === 'audit' && !can('audit')) view = 'complaints';
+  /* Leaving the drill-down (or any fresh navigation) drops the report return
+     shortcut; backToCustomerReport keeps it while switching to the dashboard. */
+  if (!state._keepReturn) state.reportReturn = null;
   state.view = view;
   $$('#mainTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
   $$('.view').forEach((v) => v.classList.add('hidden'));
@@ -2755,8 +2761,9 @@ function customerRanking(list) {
 }
 
 let custReportRanks = [];
-function reportTopCustomers() {
-  state.custQuery = '';
+function reportTopCustomers(opts) {
+  const o = opts || {};
+  state.custQuery = String(o.query || '');
   custReportRanks = customerRanking(dashboardIssues());
   openModal(
     '<div class="modal-head"><h3>' + t('dash.topCustTitle') +
@@ -2764,7 +2771,7 @@ function reportTopCustomers() {
       (state.dashMonth ? ' <span class="count-pill">' + esc(monthLabel(state.dashMonth)) + '</span>' : '') + '</h3>' +
       '<button class="icon-btn right" onclick="closeModal()">' + ico('x') + '</button></div>' +
     '<div class="modal-body">' +
-      '<div class="cust-bar"><input class="input" id="custSearch" placeholder="' + esc(t('dash.topCustSearch')) + '" oninput="setCustQuery(this.value)"></div>' +
+      '<div class="cust-bar"><input class="input" id="custSearch" value="' + esc(state.custQuery) + '" placeholder="' + esc(t('dash.topCustSearch')) + '" oninput="setCustQuery(this.value)"></div>' +
       '<div id="custReportBody"></div>' +
     '</div>' +
     '<div class="modal-foot">' +
@@ -2775,6 +2782,12 @@ function reportTopCustomers() {
     'lg'
   );
   fillCustomerReport();
+  /* Returning from the complaints drill-down restores the same search/text and
+     the report table scroll position. */
+  if (o.scroll) {
+    const wrap = document.querySelector('#custReportBody .table-wrap');
+    if (wrap) wrap.scrollTop = Number(o.scroll) || 0;
+  }
 }
 function setCustQuery(v) { state.custQuery = String(v || ''); fillCustomerReport(); }
 function customerReportFiltered() {
@@ -2818,11 +2831,25 @@ function fillCustomerReport() {
 function openComplaintsForCustomer(btn) {
   if (!btn) return;
   const q = String(btn.getAttribute('data-q') || '').trim();
+  const sc = document.querySelector('#custReportBody .table-wrap');
+  state.reportReturn = { query: state.custQuery || '', scroll: sc ? sc.scrollTop : 0 };
   closeModal();
   const r = monthRange(state.dashMonth);
   state.filters = { search: q, status: '', branch: '', destination: '', issueCode: '', handledBy: '', from: r.from, to: r.to };
   state.page = 1;
-  navigate('complaints');
+  state._keepReturn = true;
+  try { navigate('complaints'); } finally { state._keepReturn = false; }
+}
+/* Back from the customer's complaints (or a complaint detail) to the same
+   top-customers report, keeping the search and list scroll position. */
+function backToCustomerReport() {
+  const ctx = state.reportReturn || { query: '', scroll: 0 };
+  closeModal();
+  state.reportReturn = null;
+  state._keepReturn = true;
+  try { navigate('dashboard'); } finally { state._keepReturn = false; }
+  if (state.view !== 'dashboard') return;
+  reportTopCustomers({ query: ctx.query, scroll: ctx.scroll });
 }
 async function exportCustomerReport() {
   const list = customerReportFiltered();
@@ -3057,6 +3084,11 @@ function renderComplaints() {
   const f = state.filters;
   const el = $('#view-complaints');
   el.innerHTML =
+    (state.reportReturn ?
+      '<div class="back-bar">' +
+        '<button class="btn sm" onclick="backToCustomerReport()">' + ico('restore') + t('dash.backToReport') + '</button>' +
+        '<span class="small muted">' + t('dash.backToReportHint') + '</span>' +
+      '</div>' : '') +
     '<div class="page-title">' +
       '<div><h2>' + t('comp.title') + '</h2><p>' + t('comp.sub') + '</p></div>' +
       '<div class="right row wrap">' +
@@ -3492,7 +3524,7 @@ function openIssueForm(id) {
       fldInput('startCall', t('form.startCall'), 'date', {}) +
       fldInput('branch', t('form.branch'), 'text', { list: 'branches' }) +
       fldInput('destination', t('form.destination'), 'text', { list: 'dests', req: true }) +
-      fldInput('issueCode', t('form.issueCode'), 'text', { list: 'codes' }) +
+      fldInput('issueCode', t('form.issueCode'), 'text', { list: 'codes', req: true }) +
       fldInput('handledBy', t('form.handledBy'), 'text', { list: 'handled', req: true }) +
       fldSelect('status', t('form.status'), STATUSES, { req: true, placeholder: t('form.selectStatus') }) +
       fldInput('ticket', t('form.ticket'), 'text', { hint: t('form.ticketAuto'), cls: 'span2' }) +
@@ -3687,12 +3719,14 @@ async function saveForm() {
   const g = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
   flushOpenCallBoxes();
   clearReqMarks();
-  /* Mandatory fields: customer, phone, destination, handled by, status,
-     description and final conclusion. Saving stays blocked until all are set. */
+  /* Mandatory fields: customer, phone, destination, issue code, handled by,
+     status, description and final conclusion. Saving stays blocked until all
+     are set. */
   const required = [
     ['customerName', 'form.customerName'],
     ['contactNumber', 'form.contact'],
     ['destination', 'form.destination'],
+    ['issueCode', 'form.issueCode'],
     ['handledBy', 'form.handledBy'],
     ['status', 'form.status'],
     ['description', 'form.description'],
@@ -3808,6 +3842,7 @@ function viewIssue(id) {
     '</div>' +
     '<div class="modal-foot">' +
       (can('delete') ? '<button class="btn danger" onclick="closeModal();askDelete(\'' + i.id + '\')">' + ico('trash') + t('action.delete') + '</button>' : '') +
+      (state.reportReturn ? '<button class="btn" onclick="backToCustomerReport()">' + ico('restore') + t('dash.backToReport') + '</button>' : '') +
       '<span class="grow"></span>' +
       '<button class="btn" onclick="closeModal()">' + t('action.close') + '</button>' +
       (can('edit') ? '<button class="btn primary" onclick="closeModal();openIssueForm(\'' + i.id + '\')">' + ico('edit') + t('action.edit') + '</button>' : '') +
