@@ -14,11 +14,21 @@ var DELETED_SHEET_NAME = 'CRM-Deleted';
 var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
 var DELETED_COLUMNS = ["CRM ID","Ticket","Deleted At","Deleted By","Updated At"];
+var API_V = 10;
 var LIVE_REV_KEY = "crmh_live_rev";
+var LIVE_REV_PROP = "crmh_live_rev";
 var LIVE_DELTA_PREFIX = "crmh_delta_";
 var LIVE_DELTA_TTL = 21600;
 var LIVE_DELTA_MAX = 120;
 var LIVE_DELTA_DIRECT_MAX = 30;
+/* Inline delta payload caps (v10). A normal save/delete embeds its own record
+   or tombstone in the revision entry (CacheService value limit is 100 KB), so
+   followers get the change straight from cache without reading any sheet. */
+var LIVE_INLINE_MAX_RECS = 12;
+var LIVE_INLINE_MAX_DELS = 60;
+var LIVE_INLINE_MAX_CHARS = 60000;
+var LIVE_MERGE_MAX_EVENTS = 80;
+var LIVE_MERGE_MAX_CHARS = 150000;
 var CLEARED_KEY = "crmh_cleared_at";
 
 /* Server time of the last "wipe everything" (v8). Clients that pull after a
@@ -37,16 +47,23 @@ function timeMs(v) {
   return isNaN(t) ? 0 : t;
 }
 
-/* A tiny change marker kept in Apps Script cache. Every write to CRM-Live
-   bumps it; each employee's app long-polls it and pulls only what changed
-   since its last revision, so new/deleted complaints appear for everyone
-   within about a second without re-reading the whole sheet constantly. */
+/* A tiny change marker kept in Apps Script cache (with a Script Properties
+   fallback so a cache eviction never resets the live revision to "0"). Every
+   write to CRM-Live bumps it; each employee's app polls it cheaply and pulls
+   only what changed since its last revision. */
 function liveRev() {
   try {
-    return CacheService.getScriptCache().get(LIVE_REV_KEY) || "0";
-  } catch (err) {
-    return "0";
-  }
+    var v = CacheService.getScriptCache().get(LIVE_REV_KEY);
+    if (v) return String(v);
+  } catch (err) {}
+  try {
+    var p = PropertiesService.getScriptProperties().getProperty(LIVE_REV_PROP);
+    if (p) {
+      try { CacheService.getScriptCache().put(LIVE_REV_KEY, String(p), LIVE_DELTA_TTL); } catch (err2) {}
+      return String(p);
+    }
+  } catch (err3) {}
+  return "0";
 }
 
 /* Bumps the live revision and records a small delta entry (changed CRM IDs /
@@ -54,23 +71,36 @@ function liveRev() {
    that is exactly one or a few revisions behind receives only those rows
    instead of the whole CRM-Live tab. When the chain cannot be read (cache
    eviction, too many revisions, very large bulk) the caller falls back to the
-   full tab, so no change can ever be lost. Must run under the script lock. */
-function bumpLiveRev(changes) {
+   full tab, so no change can ever be lost. Must run under the script lock.
+   `events` (v10, optional) = { recs: [rows as written], dels: [tombstones] }:
+   it is embedded in the delta entry so followers get the change from cache
+   alone, with zero spreadsheet reads. Omitting `events` disables the inline
+   payload for that entry (readers then read the changed rows from the sheet). */
+function bumpLiveRev(changes, events) {
   var cache = CacheService.getScriptCache();
   var prev = liveRev();
   var rev = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
-  try {
-    var d = { rev: rev, prev: prev, ids: [], tickets: [], delIds: [], delTickets: [] };
-    if (changes) {
-      d.ids = changes.ids || [];
-      d.tickets = changes.tickets || [];
-      d.delIds = changes.delIds || [];
-      d.delTickets = changes.delTickets || [];
+  var d = { rev: rev, prev: prev, ids: [], tickets: [], delIds: [], delTickets: [] };
+  if (changes) {
+    d.ids = changes.ids || [];
+    d.tickets = changes.tickets || [];
+    d.delIds = changes.delIds || [];
+    d.delTickets = changes.delTickets || [];
+  }
+  if (d.ids.length + d.tickets.length + d.delIds.length + d.delTickets.length > 1200) d.full = true;
+  if (!d.full && events) {
+    var recs = events.recs || [], dels = events.dels || [];
+    if (recs.length <= LIVE_INLINE_MAX_RECS && dels.length <= LIVE_INLINE_MAX_DELS) {
+      try {
+        if (JSON.stringify({ recs: recs, dels: dels }).length <= LIVE_INLINE_MAX_CHARS) {
+          d.inl = 1; d.recs = recs; d.dels = dels;
+        }
+      } catch (err4) {}
     }
-    if (d.ids.length + d.tickets.length + d.delIds.length + d.delTickets.length > 1200) d.full = true;
-    cache.put(LIVE_DELTA_PREFIX + rev, JSON.stringify(d), LIVE_DELTA_TTL);
-  } catch (err) {}
+  }
+  try { cache.put(LIVE_DELTA_PREFIX + rev, JSON.stringify(d), LIVE_DELTA_TTL); } catch (err) {}
   try { cache.put(LIVE_REV_KEY, rev, LIVE_DELTA_TTL); } catch (err2) {}
+  try { PropertiesService.getScriptProperties().setProperty(LIVE_REV_PROP, rev); } catch (err5) {}
   return rev;
 }
 
@@ -98,10 +128,10 @@ function changesFromDeletes(records) {
   return out;
 }
 
-/* Walks the revision chain backwards from revNow to `since` and unions all
-   changed IDs/tickets. Returns null when any link is missing or the client is
-   too far behind, which makes the caller send the full live snapshot. */
-function collectLiveDelta(since, revNow) {
+/* Walks the revision chain backwards from revNow to `since`. Returns the
+   delta entries newest-first, or null when any link is missing or the client
+   is too far behind (caller then falls back to a full snapshot). */
+function collectLiveChain(since, revNow) {
   if (!since || !revNow) return null;
   var cache = CacheService.getScriptCache();
   var cur = revNow, steps = 0, seen = {}, chain = [];
@@ -118,6 +148,11 @@ function collectLiveDelta(since, revNow) {
     cur = String(d.prev || "");
   }
   if (cur !== since) return null;
+  return chain;
+}
+
+/* Unions the changed IDs/tickets of a revision chain (sheet-read fallback). */
+function chainKeys(chain) {
   var out = { ids: {}, tickets: {}, delIds: {}, delTickets: {} };
   function addAll(target, arr) {
     for (var i = 0; i < (arr || []).length; i++) {
@@ -125,12 +160,56 @@ function collectLiveDelta(since, revNow) {
       if (k) target["k" + k] = 1;
     }
   }
-  for (var j = 0; j < chain.length; j++) {
+  for (var j = 0; j < (chain || []).length; j++) {
     addAll(out.ids, chain[j].ids);
     addAll(out.tickets, chain[j].tickets);
     addAll(out.delIds, chain[j].delIds);
     addAll(out.delTickets, chain[j].delTickets);
   }
+  return out;
+}
+
+function collectLiveDelta(since, revNow) {
+  var chain = collectLiveChain(since, revNow);
+  if (!chain) return null;
+  return chainKeys(chain);
+}
+
+/* Cache-only delta (v10): merges the inline records/tombstones stored with
+   each revision, oldest first so the latest event for each complaint wins
+   (create then delete => tombstone only; delete then restore => record only).
+   Returns { records, deleted } only when every link carries an inline payload
+   and the merged result stays small; otherwise null so the caller reads the
+   changed rows from the sheet as before. */
+function chainInlineEvents(chain) {
+  if (!chain || !chain.length) return null;
+  var i, j;
+  for (i = 0; i < chain.length; i++) if (chain[i].inl !== 1) return null;
+  var latest = {}, order = [];
+  function addEvent(kind, obj) {
+    if (!obj) return;
+    var id = String(obj["CRM ID"] || "").trim();
+    var tk = String(obj["Ticket"] || "").trim();
+    if (!id && !tk) return;
+    var key = id ? ("i:" + id) : ("t:" + tk);
+    if (!Object.prototype.hasOwnProperty.call(latest, key)) order.push(key);
+    latest[key] = { kind: kind, obj: obj };
+  }
+  for (i = chain.length - 1; i >= 0; i--) {
+    var recs = chain[i].recs || [], dels = chain[i].dels || [];
+    for (j = 0; j < recs.length; j++) addEvent("r", recs[j]);
+    for (j = 0; j < dels.length; j++) addEvent("d", dels[j]);
+  }
+  if (order.length > LIVE_MERGE_MAX_EVENTS) return null;
+  var records = [], deleted = [];
+  for (i = 0; i < order.length; i++) {
+    var ev = latest[order[i]];
+    if (ev.kind === "r") records.push(ev.obj); else deleted.push(ev.obj);
+  }
+  var out = { records: records, deleted: deleted };
+  try {
+    if (JSON.stringify(out).length > LIVE_MERGE_MAX_CHARS) return null;
+  } catch (err) { return null; }
   return out;
 }
 
@@ -209,6 +288,16 @@ function rowToObj(head, vals) {
   return o;
 }
 
+/* Builds a plain record object from a row line using the sheet headers. */
+function lineToObj(head, line) {
+  var o = {};
+  for (var c = 0; c < head.length; c++) {
+    var h = String(head[c] || "");
+    if (h) o[h] = line[c] == null ? "" : line[c];
+  }
+  return o;
+}
+
 function filterLiveRecords(records, delta) {
   var out = [];
   for (var i = 0; i < (records || []).length; i++) {
@@ -235,14 +324,17 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (TOKEN && String(p.token || "").trim() !== String(TOKEN).trim()) return json({ ok: false, error: "invalid token" });
-    if (p.action === "rev") return json({ ok: true, v: 9, rev: liveRev(), delta: true });
+    if (p.action === "rev") return json({ ok: true, v: API_V, rev: liveRev(), delta: true });
     if (p.action === "pull") {
       var since = p.since == null ? "" : String(p.since);
       var waitMs = Math.max(0, Math.min(15000, Number(p.wait) || 0));
+      var isArchive = String(p.sheet || "").toLowerCase() === "archive";
+      var newClient = String(p.cv || "") === "10";
       var revNow = liveRev();
-      /* Long-poll without touching the spreadsheet: hold the request open
-         until another device writes (rev changes) or the short wait expires.
-         A no-change poll therefore costs only a cache read. */
+      /* Long-poll wait is kept only for older apps (v1.7.4-1.7.6 send
+         wait>0). The v10 app polls with wait=0: a short cache-only request
+         that frees its execution slot immediately, because Apps Script allows
+         only 30 simultaneous executions per account and long-polls hold them. */
       if (since && revNow === since && waitMs > 0) {
         var deadline = Date.now() + waitMs;
         while (revNow === since && Date.now() < deadline) {
@@ -251,7 +343,29 @@ function doGet(e) {
         }
       }
       if (since && revNow === since) {
-        return json({ ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: false });
+        return json({ ok: true, v: API_V, deltaEnabled: true, rev: revNow, changed: false });
+      }
+      if (since && !isArchive) {
+        /* Cache-only delta path: no spreadsheet access at all. */
+        var chain = collectLiveChain(since, revNow);
+        if (chain) {
+          var inl = chainInlineEvents(chain);
+          if (inl) {
+            return json({
+              ok: true, v: API_V, deltaEnabled: true, rev: revNow, changed: true, delta: true,
+              records: inl.records, deleted: inl.deleted, clearedAt: clearedAt(),
+              tab: SHEET_NAME, archive: false
+            });
+          }
+        } else if (newClient) {
+          /* Revision history expired (cache eviction, big burst, device was
+             away). Answer fast and let the app fetch the full snapshot in a
+             separate request with its own long timeout. */
+          return json({
+            ok: true, v: API_V, deltaEnabled: true, rev: revNow, changed: true, needFull: true,
+            clearedAt: clearedAt(), tab: SHEET_NAME, archive: false
+          });
+        }
       }
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var t = targetSheet(ss, p);
@@ -261,35 +375,33 @@ function doGet(e) {
         dsh = deletedSheet(ss);
         ensureDeletedHeader(dsh);
       }
-      if (since) {
-        var delta = collectLiveDelta(since, revNow);
-        if (delta) {
-          /* Normal saves/deletes touch a few rows. Read only those rows
-             instead of transferring the whole CRM-Live tab on every change;
-             big batches (bulk import) still use the single full read. */
-          var recsOut, delOut = [];
-          if (deltaKeyCount(delta) <= LIVE_DELTA_DIRECT_MAX) {
-            recsOut = readLiveDeltaRows(t.sh, delta);
-            if (dsh) delOut = readDeletedDeltaRows(dsh, delta);
-          } else {
-            recsOut = filterLiveRecords(readAll(t.sh), delta);
-            if (dsh) delOut = filterDeletedRows(readDeleted(dsh), delta);
-          }
-          return json({
-            ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, delta: true,
-            records: recsOut,
-            deleted: delOut,
-            clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
-          });
+      if (since && !t.archive && chain) {
+        /* Targeted sheet read fallback: used when a delta entry was too big
+           for the inline cache payload (bulk import) or written by a script
+           version that did not embed data. */
+        var delta = chainKeys(chain);
+        var recsOut, delOut = [];
+        if (deltaKeyCount(delta) <= LIVE_DELTA_DIRECT_MAX) {
+          recsOut = readLiveDeltaRows(t.sh, delta);
+          if (dsh) delOut = readDeletedDeltaRows(dsh, delta);
+        } else {
+          recsOut = filterLiveRecords(readAll(t.sh), delta);
+          if (dsh) delOut = filterDeletedRows(readDeleted(dsh), delta);
         }
+        return json({
+          ok: true, v: API_V, deltaEnabled: true, rev: revNow, changed: true, delta: true,
+          records: recsOut,
+          deleted: delOut,
+          clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
+        });
       }
       return json({
-        ok: true, v: 9, deltaEnabled: true, rev: revNow, changed: true, full: true,
+        ok: true, v: API_V, deltaEnabled: true, rev: revNow, changed: true, full: true,
         records: readAll(t.sh), deleted: dsh ? readDeleted(dsh) : [],
         clearedAt: clearedAt(), tab: t.sh.getName(), archive: t.archive
       });
     }
-    return json({ ok: true, v: 9, msg: "CRM Hammer endpoint ready" });
+    return json({ ok: true, v: API_V, msg: "CRM Hammer endpoint ready" });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -308,7 +420,7 @@ function doPost(e) {
     if (action === "users") {
       var ush = usersSheet(ss);
       ensureUserHeader(ush);
-      return json({ ok: true, v: 9, tab: USERS_SHEET_NAME, users: readUsers(ush) });
+      return json({ ok: true, v: API_V, tab: USERS_SHEET_NAME, users: readUsers(ush) });
     }
     if (action === "saveUsers") {
       var lock = LockService.getScriptLock();
@@ -317,7 +429,7 @@ function doPost(e) {
         var wsh = usersSheet(ss);
         ensureUserHeader(wsh);
         var n = writeUsers(wsh, body.users || []);
-        return json({ ok: true, saved: n, tab: USERS_SHEET_NAME });
+        return json({ ok: true, saved: n, v: API_V, tab: USERS_SHEET_NAME });
       } finally {
         lock.releaseLock();
       }
@@ -331,7 +443,7 @@ function doPost(e) {
       var ush2 = ss.getSheetByName(USERS_SHEET_NAME);
       var dsh2 = ss.getSheetByName(DELETED_SHEET_NAME);
       return json({
-        ok: true, v: 9, delta: true, sheet: ss.getName(), tab: sh.getName(),
+        ok: true, v: API_V, delta: true, sheet: ss.getName(), tab: sh.getName(),
         archive: !!arc, archiveTab: ARCHIVE_SHEET_NAME,
         archiveRows: arc ? Math.max(0, arc.getLastRow() - 1) : 0,
         rows: Math.max(0, sh.getLastRow() - 1), tokenLen: String(TOKEN).length, bulkMax: 300,
@@ -360,8 +472,8 @@ function doPost(e) {
         var dshW = ss.getSheetByName(DELETED_SHEET_NAME);
         if (dshW) { ensureDeletedHeader(dshW); writeDeletedRows(dshW, []); }
         PropertiesService.getScriptProperties().setProperty(CLEARED_KEY, at);
-        var revWipe = bumpLiveRev(null);
-        return json({ ok: true, v: 9, rev: revWipe, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });
+        var revWipe = bumpLiveRev(null, { recs: [], dels: [] });
+        return json({ ok: true, v: API_V, rev: revWipe, clearedAt: at, live: liveN, archive: arcN, tab: SHEET_NAME });
       } finally {
         lockWipe.releaseLock();
       }
@@ -372,9 +484,10 @@ function doPost(e) {
       try {
         var delSh = deletedSheet(ss);
         ensureDeletedHeader(delSh);
-        var removed = deleteMany(sh, delSh, body.records || [], body.by || "");
-        var revDel = t.archive ? "" : bumpLiveRev(changesFromDeletes(body.records || []));
-        return json({ ok: true, v: 9, rev: revDel, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
+        var delTombs = [];
+        var removed = deleteMany(sh, delSh, body.records || [], body.by || "", delTombs);
+        var revDel = t.archive ? "" : bumpLiveRev(changesFromDeletes(body.records || []), { recs: [], dels: delTombs });
+        return json({ ok: true, v: API_V, rev: revDel, deleted: removed, tab: sh.getName(), deletedTab: DELETED_SHEET_NAME });
       } finally {
         lockDel.releaseLock();
       }
@@ -391,7 +504,7 @@ function doPost(e) {
         if (rrec && cutRes && epochRes !== cutRes) {
           /* The device has not seen the latest global wipe yet: never
              resurrect an old complaint from its trash. */
-          return json({ ok: true, v: 9, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });
+          return json({ ok: true, v: API_V, restored: 0, stale: true, clearedAt: cutRes, tab: sh.getName() });
         }
         if (rrec) {
           /* Server-side timestamp keeps restore newer than the tombstone even
@@ -401,16 +514,18 @@ function doPost(e) {
         }
         removeDeleted(resSh, rrec ? [rrec] : []);
         var skipRes = [];
-        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null, null, skipRes);
+        var resWritten = [];
+        var nRes = upsertMany(sh, rrec ? [rrec] : [], !t.archive, null, null, skipRes, resWritten);
         /* The ticket was reused by another complaint since this one was
            deleted: bring it back under the fresh ticket the server picked. */
         if (rrec && skipRes.length && skipRes[0].reason === "ticket" && skipRes[0].hint) {
           rrec["Ticket"] = skipRes[0].hint;
           skipRes = [];
-          nRes = upsertMany(sh, [rrec], !t.archive, null, null, skipRes);
+          resWritten = [];
+          nRes = upsertMany(sh, [rrec], !t.archive, null, null, skipRes, resWritten);
         }
-        var revRes = t.archive ? "" : bumpLiveRev(changesFromRecords(rrec ? [rrec] : []));
-        return json({ ok: true, v: 9, rev: revRes, restored: nRes, ticket: rrec ? String(rrec["Ticket"] || "") : "", tab: sh.getName() });
+        var revRes = t.archive ? "" : bumpLiveRev(changesFromRecords(resWritten), { recs: resWritten, dels: [] });
+        return json({ ok: true, v: API_V, rev: revRes, restored: nRes, ticket: rrec ? String(rrec["Ticket"] || "") : "", tab: sh.getName() });
       } finally {
         lockRes.releaseLock();
       }
@@ -430,11 +545,12 @@ function doPost(e) {
         var epoch = String(body.epoch == null ? "" : body.epoch);
         var notBefore = (cut && epoch !== cut) ? cut : null;
         var skipLog = [];
-        var nWrite = upsertMany(sh, recs, !t.archive, tomb, notBefore, skipLog);
+        var upWritten = [];
+        var nWrite = upsertMany(sh, recs, !t.archive, tomb, notBefore, skipLog, upWritten);
         /* Only live CRM writes bump the marker; archive uploads do not need to
            trigger every employee's live view to re-read CRM-Live. */
-        var revUp = t.archive ? "" : bumpLiveRev(changesFromRecords(recs));
-        return json({ ok: true, v: 9, rev: revUp, rows: action === "upsert" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });
+        var revUp = t.archive ? "" : bumpLiveRev(changesFromRecords(upWritten), { recs: upWritten, dels: [] });
+        return json({ ok: true, v: API_V, rev: revUp, rows: action === "upsert" ? 1 : nWrite, written: nWrite, skipped: skipLog.length, skippedList: skipLog, clearedAt: clearedAt(), tab: sh.getName() });
       } finally {
         lock2.releaseLock();
       }
@@ -494,7 +610,7 @@ function wipeRows(sh) {
    rows (plus grouped writes for existing rows). Keeps 300-record bulk imports
    well under the Apps Script execution limit. Archive rows match by CRM ID
    only: old sheets reuse ticket numbers. */
-function upsertMany(sh, recs, matchTicket, tombstones, notBefore, skipLog) {
+function upsertMany(sh, recs, matchTicket, tombstones, notBefore, skipLog, writtenOut) {
   if (!recs || !recs.length) return 0;
   if (matchTicket == null) matchTicket = true;
   var cutMs = notBefore ? timeMs(notBefore) : 0;
@@ -584,6 +700,9 @@ function upsertMany(sh, recs, matchTicket, tombstones, notBefore, skipLog) {
       var h = String(head[c] || "");
       line.push(rec[h] == null ? "" : rec[h]);
     }
+    /* v10: remember the row exactly as written so the revision log can hand
+       it to other devices straight from cache (no sheet read needed). */
+    if (writtenOut) writtenOut.push(lineToObj(head, line));
     if (row) {
       updates.push({ row: row, line: line });
       if (id) { rowId[row] = id; if (!idMap[id]) idMap[id] = row; }
@@ -739,7 +858,7 @@ function writeDeletedRows(sh, rows) {
   }
 }
 
-function addDeletedTombstones(sh, records, by) {
+function addDeletedTombstones(sh, records, by, tombsOut) {
   ensureDeletedHeader(sh);
   var now = new Date().toISOString();
   var byWho = String(by == null ? "" : by).trim();
@@ -761,6 +880,7 @@ function addDeletedTombstones(sh, records, by) {
       "Updated At": now
     };
     if (hit >= 0) rows[hit] = entry; else rows.push(entry);
+    if (tombsOut) tombsOut.push({ "CRM ID": entry["CRM ID"], "Ticket": entry["Ticket"], "Deleted At": entry["Deleted At"], "Deleted By": entry["Deleted By"], "Updated At": entry["Updated At"] });
   }
   writeDeletedRows(sh, rows);
   return rows.length;
@@ -789,7 +909,7 @@ function removeDeleted(sh, targets) {
 
 /* Deletes matching rows from the live sheet (bottom-up so row numbers stay
    valid) and writes tombstones for every requested id/ticket. */
-function deleteMany(sh, delSh, records, by) {
+function deleteMany(sh, delSh, records, by, tombsOut) {
   var idSet = {}, tkSet = {};
   var list = [];
   for (var i = 0; i < (records || []).length; i++) {
@@ -835,7 +955,7 @@ function deleteMany(sh, delSh, records, by) {
       ticket: want.ticket || (hit ? hit.ticket : "")
     });
   }
-  addDeletedTombstones(delSh, tombstones, by);
+  addDeletedTombstones(delSh, tombstones, by, tombsOut);
   return rowsToDelete.length;
 }
 
