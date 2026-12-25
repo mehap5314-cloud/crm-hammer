@@ -1,5 +1,5 @@
 /* CRM Hammer service worker — offline shell */
-const CACHE = 'crmh-v1.7.7';
+const CACHE = 'crmh-v1.7.8';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

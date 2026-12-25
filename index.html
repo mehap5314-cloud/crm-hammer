@@ -582,7 +582,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.7';
+const APP_VERSION = '1.7.8';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -2654,7 +2654,6 @@ function renderDashboard() {
       '</div>') +
     '<div class="grid kpis">' +
       kpi('total', s.total, '#0d9488', 'M4 6h16M4 12h16M4 18h10', 'complaints', '') +
-      kpi('open', s.open, '#0ea5e9', 'M12 8v4l3 2', 'open', '') +
       kpi('pending', s.pending, '#f97316', 'M12 8v5', 'pending', '') +
       kpi('pending48', s.pending48, '#f59e0b', 'M12 8v5', 'pending48', '') +
       kpi('escalated', s.escalated, '#ef4444', 'M12 9v4M12 17h.01', 'escalated', '') +
@@ -5076,6 +5075,13 @@ async function pullFromSheetEx(silent, opts) {
      old v9 long-poll held a slot for seconds per device and saturated it,
      which could delay changes by 1-2 minutes. Every poll is abortable, so a
      hidden tab, a reset or a local save never leaves a poll stuck.
+   - Sized for ~10 employees working at once: one probe in flight per device,
+     jittered ~2s at rest (~5 cache-only requests/s in total) and ~0.85s for
+     ~4s right after a change. With one in-flight probe per device a 10-person
+     team stays far below the 30 simultaneous executions of Apps Script, and
+     saves stay fast because every write is serialized by the script lock and
+     the changed rows are served to the others from cache, not by reading the
+     sheet.
    - When the revision history no longer reaches our revision (cache eviction,
      device was away) a v10 server answers needFull immediately, and the app
      fetches the whole snapshot in a separate request with its own long timeout.
