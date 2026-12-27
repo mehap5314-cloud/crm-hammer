@@ -11,10 +11,10 @@ var SHEET_NAME = 'CRM-Live';
 var ARCHIVE_SHEET_NAME = 'CRM-Archive';
 var USERS_SHEET_NAME = 'CRM-Users';
 var DELETED_SHEET_NAME = 'CRM-Deleted';
-var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted"];
+var COLUMNS = ["CRM ID","Ticket","Start Call","2nd Call","Closing Date","Branch","Complaints Destination","Mobile Type","Sold By","Customer Name","Contact Number","Description","Final Conclusion","Status","Handled by","Issue code","Exception","Exception End Date","Amount Refund","Refund Reason","Follow up","Note","Created By","Created At","Updated By","Updated At","Deleted","Exception By","Exception Type","Exception Notes"];
 var USER_COLUMNS = ["User ID","Username","Name","Role","Active","Salt","Hash","Last Login","Created At","Updated At"];
 var DELETED_COLUMNS = ["CRM ID","Ticket","Deleted At","Deleted By","Updated At"];
-var API_V = 10;
+var API_V = 11;
 var LIVE_REV_KEY = "crmh_live_rev";
 var LIVE_REV_PROP = "crmh_live_rev";
 var LIVE_DELTA_PREFIX = "crmh_delta_";
@@ -329,7 +329,9 @@ function doGet(e) {
       var since = p.since == null ? "" : String(p.since);
       var waitMs = Math.max(0, Math.min(15000, Number(p.wait) || 0));
       var isArchive = String(p.sheet || "").toLowerCase() === "archive";
-      var newClient = String(p.cv || "") === "10";
+      /* v10+ clients (cv=10 is the delta protocol used by v1.7.7 and newer)
+         understand needFull and fetch the full snapshot in a second request. */
+      var newClient = Number(p.cv || 0) >= 10;
       var revNow = liveRev();
       /* Long-poll wait is kept only for older apps (v1.7.4-1.7.6 send
          wait>0). The v10 app polls with wait=0: a short cache-only request
