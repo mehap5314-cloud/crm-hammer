@@ -591,7 +591,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.11';
+const APP_VERSION = '1.7.12';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -615,12 +615,23 @@ const EXCEPTION_TYPES = ['تغير بدون رسوم','تيغر بدون متر�
 const EXCEPTION_TYPE_EN = {
   'تغير بدون رسوم': 'Change without fees',
   'تيغر بدون متريال': 'Change without material',
+  'تغير بدون ماتريال': 'Change without material',
+  'تغيير بدون ماتريال': 'Change without material',
   'تغير سريال': 'Serial change',
   'تغير برسوم قديمه': 'Change with old fees',
   'تركيب اسكرين علي كسر': 'Screen install on broken',
   'ريفاند': 'Refund',
   'ابجريد': 'Upgrade'
 };
+/* The sheet already stores the legacy spelling 'تيغر بدون متريال', so it stays
+   the canonical stored value. The UI shows the corrected Arabic label
+   'تغير بدون ماتريال', and the corrected spellings are accepted as aliases. */
+const EXCEPTION_TYPE_AR = { 'تيغر بدون متريال': 'تغير بدون ماتريال' };
+const EXCEPTION_TYPE_ALIASES = { 'تغير بدون ماتريال': 'تيغر بدون متريال', 'تغيير بدون ماتريال': 'تيغر بدون متريال' };
+function canonicalExceptionType(v) {
+  const s = String(v == null ? '' : v).trim();
+  return EXCEPTION_TYPE_ALIASES[s] || s;
+}
 const CODES = ['Matrial out of stock','Broken','Warranty On Broken','Sales','Without Matrial','Issue For Screen','Issue For Skins','Change prices','General Info','Payment Issue','Upgrade & Downgrade','Bumber','Accessories & Lens','Wrong Mobile Number','Change Mobile Number','No Account','Without Serial','Change Serial Number','Bad Attitude','Missing & Wrong Info- Branch','Wrong action- Branch','Missing & Wrong Info-Agent','Technical Issue','Fraud','No Code','Others'];
 const STATUSES = ['Pending','Pending 48H','Escalated','Closed'];
 
@@ -1160,7 +1171,7 @@ function blankIssue() {
 let searchIndex = new Map();
 /* Letter/normalisation of the searchable text of one complaint. */
 function searchTextOf(i) {
-  return norm([i.ticket, i.customerName, i.contactNumber, i.issueCode, i.description, i.branch, i.mobileType, i.soldBy, i.handledBy, i.status, i.finalConclusion, i.refundReason, i.note, i.destination, i.exceptionBy, i.exceptionType, i.exceptionNotes].join(' '));
+  return norm([i.ticket, i.customerName, i.contactNumber, i.issueCode, i.description, i.branch, i.mobileType, i.soldBy, i.handledBy, i.status, i.finalConclusion, i.refundReason, i.note, i.destination, i.exceptionBy, i.exceptionType, EXCEPTION_TYPE_AR[canonicalExceptionType(i.exceptionType)], i.exceptionNotes].join(' '));
 }
 /* Cached sorted lists and the last filtered result. Sorting 14k+ complaints
    used to happen on every keystroke; now it happens once per data change and
@@ -2375,9 +2386,10 @@ function employeeAnalysis(active) {
 
 /* ============================ Exception details ========================= */
 function exceptionTypeLabel(v) {
-  const s = String(v == null ? '' : v).trim();
+  const s = canonicalExceptionType(v);
   if (!s) return '';
-  return state.lang === 'en' && EXCEPTION_TYPE_EN[s] ? EXCEPTION_TYPE_EN[s] : s;
+  if (state.lang === 'en') return EXCEPTION_TYPE_EN[s] || s;
+  return EXCEPTION_TYPE_AR[s] || s;
 }
 function exceptionEmployeeOptions(sel) {
   const cur = String(sel || '').trim();
@@ -2387,7 +2399,7 @@ function exceptionEmployeeOptions(sel) {
     list.map((n) => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
 }
 function exceptionTypeOptions(sel) {
-  const cur = String(sel || '').trim();
+  const cur = canonicalExceptionType(sel);
   const list = EXCEPTION_TYPES.slice();
   if (cur && list.indexOf(cur) < 0) list.push(cur);
   return '<option value="">' + esc(t('form.exceptionTypePh')) + '</option>' +
@@ -2412,7 +2424,7 @@ function exceptionAnalysis(active) {
     });
   };
   const empRows = rank((i) => i.exceptionBy);
-  const typeRows = rank((i) => i.exceptionType);
+  const typeRows = rank((i) => canonicalExceptionType(i.exceptionType));
   const labelOf = (kind, name) => (kind === 'type' && name !== unknown ? exceptionTypeLabel(name) : name);
   const panel = (title, rows, kind) => {
     const top = rows[0];
@@ -3936,6 +3948,7 @@ async function saveForm() {
   issue.ticket = String(ticket);
   ['startCall','closingDate','branch','destination','mobileType','soldBy','customerName','contactNumber','description','finalConclusion','status','handledBy','issueCode','exceptionEnd','exceptionBy','exceptionType','exceptionNotes','amountRefund','refundReason','note']
     .forEach((f) => { issue[f] = g('ff-' + f); });
+  issue.exceptionType = canonicalExceptionType(issue.exceptionType);
   issue.exception = !!($('#ff-exception') && $('#ff-exception').checked);
   /* Exception details belong to the Exception check: unchecking it clears them. */
   if (!issue.exception) { issue.exceptionBy = ''; issue.exceptionType = ''; issue.exceptionNotes = ''; }
@@ -4938,7 +4951,7 @@ function issueFromSheetRow(r) {
   issue.exception = /^(true|1|yes|نعم|y)$/i.test(g('Exception'));
   issue.exceptionEnd = normDateVal(g('Exception End Date'));
   issue.exceptionBy = g('Exception By');
-  issue.exceptionType = g('Exception Type');
+  issue.exceptionType = canonicalExceptionType(g('Exception Type'));
   issue.exceptionNotes = g('Exception Notes');
   issue.amountRefund = g('Amount Refund');
   issue.refundReason = g('Refund Reason');
@@ -6058,6 +6071,7 @@ function parseImportDrafts() {
       else if (m.field === 'secondCall' || m.field === 'followUp') d[m.field] = String(rawV == null ? '' : rawV).split(/[,،;]+/).map((x) => importDate(x.trim(), opts)).filter(Boolean).join(', ');
       else if (m.field === 'status') d.status = normStatusVal(v);
       else if (m.field === 'issueCode') d.issueCode = normCodeVal(v);
+      else if (m.field === 'exceptionType') d.exceptionType = canonicalExceptionType(v);
       else if (m.field === 'createdAt' || m.field === 'updatedAt') {
         const iso = importDate(rawV, opts);
         if (iso) {
@@ -6330,7 +6344,11 @@ async function startImport() {
 /* ============================ Export =================================== */
 function issuesToAOA(list) {
   const cols = SHEET_COLS;
-  return [cols].concat(list.map((i) => { const r = sheetRow(i); return cols.map((c) => r[c] == null ? '' : r[c]); }));
+  return [cols].concat(list.map((i) => {
+    const r = sheetRow(i);
+    if (r['Exception Type'] && EXCEPTION_TYPE_AR[r['Exception Type']]) r['Exception Type'] = EXCEPTION_TYPE_AR[r['Exception Type']];
+    return cols.map((c) => r[c] == null ? '' : r[c]);
+  }));
 }
 async function exportRows(list, base, allowEmpty, sheetName) {
   if (!list.length && !allowEmpty) return toast(t('comp.noResults'), 'warn');
