@@ -591,7 +591,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.12';
+const APP_VERSION = '1.7.13';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -1238,10 +1238,12 @@ function stats(list) {
   };
 }
 
-function topBy(list, field, n) {
+function topBy(list, field, n, skipEmpty) {
   const map = new Map();
   for (const i of list) {
-    const v = String(i[field] || '').trim() || '—';
+    const raw = String(i[field] == null ? '' : i[field]).trim();
+    if (skipEmpty && (!raw || /^[—–\-]+$/.test(raw))) continue;
+    const v = raw || '—';
     map.set(v, (map.get(v) || 0) + 1);
   }
   return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, n || 6).map(([label, value]) => ({ label, value }));
@@ -2775,7 +2777,7 @@ function renderDashboard() {
     '<div class="grid charts">' +
       '<div class="card card-pad">' +
         '<div class="section-head" style="margin-bottom:10px"><h2 style="font-size:.95rem">' + t('dash.byBranch') + '</h2></div>' +
-        barList(topBy(active, 'branch', 6)) +
+        barList(topBy(active, 'branch', 6, true)) +
       '</div>' +
       '<div class="card card-pad">' +
         '<div class="section-head" style="margin-bottom:10px"><h2 style="font-size:.95rem">' + t('dash.byIssue') + '</h2></div>' +
