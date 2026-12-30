@@ -591,7 +591,7 @@ td .btn.sm{padding:4px 9px}
    Data: IndexedDB (offline first) + optional Google Sheet via Apps Script
    ========================================================================== */
 
-const APP_VERSION = '1.7.13';
+const APP_VERSION = '1.7.14';
 const LS = {
   settings: 'crmh_settings_v1',
   users: 'crmh_users_v1',
@@ -3504,6 +3504,24 @@ function nextFreeTicket() {
   return String(n);
 }
 function normPhone(v) { return String(v || '').replace(/[^\d+]/g, ''); }
+/* Splits a phone field that may hold more than one number ("010.../011...",
+   "010..., 011...", "010... 011...") into individually normalized numbers.
+   Local 01xxxxxxxxx and +201xxxxxxxxx both collapse to the last 10 digits. */
+function phoneTokens(v) {
+  const out = [];
+  const add = (part) => {
+    const raw = String(part == null ? '' : part);
+    const chunks = raw.split(/[\s\-–—()]+/).map((x) => x.replace(/\D/g, '')).filter(Boolean);
+    const groups = (chunks.length > 1 && chunks.every((c) => c.length >= 7)) ? chunks : [chunks.join('')];
+    groups.forEach((d) => {
+      if (!d) return;
+      const n = d.length > 10 ? d.slice(-10) : d;
+      if (n && out.indexOf(n) < 0) out.push(n);
+    });
+  };
+  String(v == null ? '' : v).split(/[\/\\,،;؛|&\r\n]+/).forEach(add);
+  return out;
+}
 
 function fldInput(name, label, type, extra) {
   return '<div class="field' + (extra && extra.cls ? ' ' + extra.cls : '') + '"' + (extra && extra.full ? ' style="grid-column:1/-1"' : '') + '>' +
@@ -3857,10 +3875,11 @@ function renderChips(key) {
 function checkDupes(v) {
   const box = document.getElementById('dupeWarn');
   if (!box) return;
-  const phone = normPhone(v);
-  if (phone.length < 7) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const tokens = phoneTokens(v).filter((x) => x.length >= 7);
+  if (!tokens.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const want = new Set(tokens);
   const list = state.issues
-    .filter((i) => !i.deleted && normPhone(i.contactNumber) === phone && (!formIssue || i.id !== formIssue.id))
+    .filter((i) => !i.deleted && (!formIssue || i.id !== formIssue.id) && phoneTokens(i.contactNumber).some((x) => want.has(x)))
     .sort((a, b) => String(b.createdAt || b.startCall || '').localeCompare(String(a.createdAt || a.startCall || '')));
   if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   const shown = list.slice(0, 5);
